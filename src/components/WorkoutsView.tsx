@@ -1097,20 +1097,142 @@ function SessionRunner({ session, onClose, onComplete }: {
 
 // ─── WORKOUT ANALYTICS ────────────────────────────────────────────────────────
 
+// Grouped, searchable exercise chooser for the analytics progression chart.
+function ProgressionExercisePicker({ exercises, sessions, selectedId, onPick, onClose }: {
+    exercises: Exercise[];
+    sessions: WorkoutSession[];
+    selectedId: string;
+    onPick: (id: string) => void;
+    onClose: () => void;
+}) {
+    const [q, setQ] = useState('');
+    const [group, setGroup] = useState('');
+
+    // Exercises with logged sets, most recently trained first.
+    const recentIds = (() => {
+        const last = new Map<string, string>();
+        for (const s of sessions) {
+            for (const l of s.exerciseLogs ?? []) {
+                if (!(l.sets?.length)) continue;
+                const prev = last.get(l.exerciseId);
+                if (!prev || s.date > prev) last.set(l.exerciseId, s.date);
+            }
+        }
+        return [...last.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([id]) => id);
+    })();
+    const loggedSet = new Set(recentIds);
+
+    const needle = q.trim().toLowerCase();
+    const matches = exercises.filter(e =>
+        (!group || getMajorGroup(e.primaryMuscle ?? '') === group) &&
+        (!needle
+            || e.name.toLowerCase().includes(needle)
+            || (e.primaryMuscle ?? '').toLowerCase().includes(needle)
+            || (e.category ?? '').toLowerCase().includes(needle)
+            || getMajorGroup(e.primaryMuscle ?? '').toLowerCase().includes(needle)));
+
+    const sections: { title: string; items: Exercise[] }[] = [];
+    if (!needle && !group) {
+        const byId = new Map(exercises.map(e => [e.id, e]));
+        const recent = recentIds.slice(0, 6).map(id => byId.get(id)).filter(Boolean) as Exercise[];
+        if (recent.length) sections.push({ title: 'Recently trained', items: recent });
+    }
+    for (const g of [...MAJOR_GROUPS, 'Other']) {
+        const items = matches
+            .filter(e => getMajorGroup(e.primaryMuscle ?? '') === g)
+            .sort((a, b) => Number(loggedSet.has(b.id)) - Number(loggedSet.has(a.id)) || a.name.localeCompare(b.name));
+        if (items.length) sections.push({ title: g, items });
+    }
+    const presentGroups = [...MAJOR_GROUPS, 'Other'].filter(g => exercises.some(e => getMajorGroup(e.primaryMuscle ?? '') === g));
+
+    return (
+        <div className="modal-overlay" onClick={onClose} style={{ alignItems: 'flex-end' }}>
+            <div className="modal-sheet" onClick={e => e.stopPropagation()} style={{ height: '85dvh', maxHeight: '85dvh', display: 'flex', flexDirection: 'column' }}>
+                <div className="modal-handle" />
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <h2 style={{ fontSize: '1rem' }}>Choose Exercise</h2>
+                    <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close"><X size={18} /></button>
+                </div>
+                <div style={{ position: 'relative', marginBottom: 10 }}>
+                    <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-3)', pointerEvents: 'none' }} />
+                    <input className="input" placeholder="Search exercises or muscles..." value={q}
+                        onChange={e => setQ(e.target.value)} style={{ paddingLeft: 36, paddingRight: q ? 36 : undefined }} />
+                    {q && (
+                        <button onClick={() => setQ('')} aria-label="Clear search"
+                            style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', padding: 4, cursor: 'pointer', color: 'var(--color-text-3)', display: 'flex' }}>
+                            <X size={16} />
+                        </button>
+                    )}
+                </div>
+                <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 10, marginBottom: 4, flexShrink: 0, scrollbarWidth: 'none' }}>
+                    {['', ...presentGroups].map(g => {
+                        const active = group === g;
+                        return (
+                            <button key={g || 'all'} onClick={() => setGroup(g)}
+                                style={{
+                                    flexShrink: 0, padding: '6px 12px', borderRadius: 999, cursor: 'pointer',
+                                    border: `1.5px solid ${active ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                                    background: active ? 'var(--color-primary-bg)' : 'var(--color-surface)',
+                                    color: active ? 'var(--color-primary)' : 'var(--color-text-2, var(--color-text))',
+                                    fontFamily: 'var(--font)', fontSize: '0.8125rem', fontWeight: active ? 700 : 500,
+                                }}>
+                                {g || 'All'}
+                            </button>
+                        );
+                    })}
+                </div>
+                <div style={{ overflowY: 'auto', flex: 1, margin: '0 -4px', padding: '0 4px' }}>
+                    {sections.length === 0 && (
+                        <div style={{ textAlign: 'center', padding: '28px 0', color: 'var(--color-text-3)', fontSize: '0.875rem' }}>
+                            No exercises match{q.trim() ? ` "${q.trim()}"` : ''}.
+                        </div>
+                    )}
+                    {sections.map(sec => (
+                        <div key={sec.title} style={{ marginBottom: 8 }}>
+                            <div style={{
+                                position: 'sticky', top: 0, zIndex: 1, background: 'var(--color-surface)',
+                                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                                padding: '8px 2px 6px', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '.04em',
+                                textTransform: 'uppercase', color: 'var(--color-text-3)',
+                                borderBottom: '1px solid var(--color-border-light)',
+                            }}>
+                                <span>{sec.title}</span>
+                                <span style={{ fontWeight: 600 }}>{sec.items.length}</span>
+                            </div>
+                            {sec.items.map(ex => {
+                                const active = ex.id === selectedId;
+                                return (
+                                    <button key={`${sec.title}-${ex.id}`} onClick={() => onPick(ex.id)}
+                                        style={{
+                                            display: 'flex', width: '100%', alignItems: 'center', gap: 10, padding: '10px 6px',
+                                            background: active ? 'var(--color-primary-bg)' : 'none', border: 'none',
+                                            borderBottom: '1px solid var(--color-border-light)', borderRadius: active ? 10 : 0,
+                                            textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit',
+                                        }}>
+                                        <div className="exercise-icon" style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0 }}><Dumbbell size={15} /></div>
+                                        <div style={{ flex: 1, minWidth: 0 }}>
+                                            <div style={{ fontWeight: active ? 700 : 600, fontSize: '0.9rem', color: active ? 'var(--color-primary)' : 'var(--color-text)' }}>{ex.name}</div>
+                                            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-3)' }}>
+                                                {ex.primaryMuscle}{loggedSet.has(ex.id) ? ' · has history' : ''}
+                                            </div>
+                                        </div>
+                                        {active && <CheckCircle2 size={18} color="var(--color-primary)" style={{ flexShrink: 0 }} />}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}
+
 function WorkoutAnalytics({ sessions, exercises }: { sessions: WorkoutSession[]; exercises: Exercise[] }) {
     const [selectedExId, setSelectedExId] = useState<string>('');
     const [exHistory, setExHistory] = useState<any[]>([]);
     const [loadingEx, setLoadingEx] = useState(false);
     const [exPickerOpen, setExPickerOpen] = useState(false);
-    const pickerRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        const handler = (e: MouseEvent) => {
-            if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) setExPickerOpen(false);
-        };
-        document.addEventListener('mousedown', handler);
-        return () => document.removeEventListener('mousedown', handler);
-    }, []);
 
     useEffect(() => {
         if (!selectedExId) return;
@@ -1222,44 +1344,33 @@ function WorkoutAnalytics({ sessions, exercises }: { sessions: WorkoutSession[];
                 </div>
 
                 {/* Exercise picker */}
-                <div style={{ position: 'relative', marginBottom: 12 }} ref={pickerRef}>
+                <div style={{ marginBottom: 12 }}>
                     <button
-                        onClick={() => setExPickerOpen(v => !v)}
+                        onClick={() => setExPickerOpen(true)}
                         style={{
                             width: '100%', padding: '11px 14px',
-                            border: `1.5px solid ${exPickerOpen ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                            border: '1.5px solid var(--color-border)',
                             borderRadius: 'var(--radius-lg)', background: 'var(--color-surface)',
                             fontFamily: 'var(--font)', fontSize: '0.9375rem', color: selectedEx ? 'var(--color-text)' : 'var(--color-text-3)',
-                            cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                            transition: 'border-color .15s',
+                            cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
                         }}
                     >
-                        <span>{selectedEx?.name ?? 'Select an exercise...'}</span>
-                        <ChevronDown size={16} color="var(--color-text-3)"
-                            style={{ transform: exPickerOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s', flexShrink: 0 }} />
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                            <Search size={15} color="var(--color-text-3)" style={{ flexShrink: 0 }} />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {selectedEx?.name ?? 'Select an exercise...'}
+                            </span>
+                        </span>
+                        <ChevronDown size={16} color="var(--color-text-3)" style={{ flexShrink: 0 }} />
                     </button>
                     {exPickerOpen && (
-                        <div style={{
-                            position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0,
-                            background: 'var(--color-surface)', border: '1.5px solid var(--color-border)',
-                            borderRadius: 'var(--radius-lg)', zIndex: 999, maxHeight: 220, overflowY: 'auto',
-                            boxShadow: '0 8px 24px rgba(0,0,0,.12)',
-                        }}>
-                            {exercises.map(ex => (
-                                <button key={ex.id} onClick={() => { setSelectedExId(ex.id); setExPickerOpen(false); }}
-                                    style={{
-                                        width: '100%', padding: '10px 14px', border: 'none', textAlign: 'left',
-                                        background: ex.id === selectedExId ? 'var(--color-primary-bg)' : 'transparent',
-                                        color: ex.id === selectedExId ? 'var(--color-primary)' : 'var(--color-text)',
-                                        fontFamily: 'var(--font)', fontSize: '0.875rem',
-                                        fontWeight: ex.id === selectedExId ? 700 : 400,
-                                        cursor: 'pointer', borderBottom: '1px solid var(--color-border-light)', display: 'block',
-                                    }}>
-                                    <div>{ex.name}</div>
-                                    <div style={{ fontSize: '0.75rem', color: 'var(--color-text-3)' }}>{ex.category} · {ex.primaryMuscle}</div>
-                                </button>
-                            ))}
-                        </div>
+                        <ProgressionExercisePicker
+                            exercises={exercises}
+                            sessions={sessions}
+                            selectedId={selectedExId}
+                            onPick={id => { setSelectedExId(id); setExPickerOpen(false); }}
+                            onClose={() => setExPickerOpen(false)}
+                        />
                     )}
                 </div>
 
