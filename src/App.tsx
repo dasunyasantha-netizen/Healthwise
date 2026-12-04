@@ -115,7 +115,7 @@ export default function App() {
 
     if (loading) {
         return (
-            <div className="loading-full">
+            <div data-pk-hold className="loading-full">
                 <div className="spinner" style={{ width: 36, height: 36, borderWidth: 3 }} />
                 <p style={{ color: 'var(--color-text-3)', fontSize: '0.875rem' }}>Loading HealthWise...</p>
             </div>
