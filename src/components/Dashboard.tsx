@@ -7,13 +7,16 @@ import {
 } from 'recharts';
 import { DashboardData, HealthMeasurement, ViewMode, WorkoutSession } from '../types';
 import CalendarMini from './CalendarMini';
+import { useWide } from '../wide/useWide';
+import HomeWide from '../wide/HomeWide';
 import { api } from '../services/api';
 
 interface Props {
     data: DashboardData | null;
     loading: boolean;
+    userName: string;
     onRefresh: () => void;
-    onNavigate: (v: ViewMode) => void;
+    onNavigate: (v: ViewMode, action?: string) => void;
 }
 
 function ProgressRing({ value, max, size = 64, stroke = 6, color = 'var(--color-primary)' }: {
@@ -526,7 +529,11 @@ function LockedCards({ latest, trends, sessions, onNavigate }: {
 
 // ─── DASHBOARD ────────────────────────────────────────────────────────────────
 
-export default function Dashboard({ data, loading, onRefresh, onNavigate }: Props) {
+export default function Dashboard(props: Props) {
+    return useWide() ? <HomeWide {...props} /> : <PhoneDashboard {...props} />;
+}
+
+function PhoneDashboard({ data, loading, onRefresh, onNavigate }: Props) {
     const today = format(new Date(), 'EEEE, MMMM d');
     const [trends, setTrends] = useState<any[]>([]);
     const [allSessions, setAllSessions] = useState<WorkoutSession[]>([]);

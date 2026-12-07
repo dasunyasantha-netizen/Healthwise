@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => {
                     theme_color: '#0073ea',
                     background_color: '#f8fafc',
                     display: 'standalone',
-                    orientation: 'portrait',
+                    orientation: 'any',
                     start_url: isProduction ? '/healthwise/' : '/',
                     scope: isProduction ? '/healthwise/' : '/',
                     icons: [

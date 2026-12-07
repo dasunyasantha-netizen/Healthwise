@@ -131,7 +131,7 @@ sudo systemctl reload nginx
 From your local machine (Windows), run:
 
 ```powershell
-cd "c:\Users\dasun\Dasun Systems\Syswise\healthwise-local"
+cd "D:\Main Systems\Syswise\healthwise-local"
 .\deploy.ps1
 ```
 

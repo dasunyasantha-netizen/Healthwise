@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, X, Dumbbell, UtensilsCrossed, Timer, Flame, Ruler, CheckCircle2 } from 'lucide-react';
 import { format, startOfMonth, getDaysInMonth, getDay, subMonths, addMonths, parseISO } from 'date-fns';
 import { api } from '../services/api';
+import { useWide } from '../wide/useWide';
+import CalendarWide from '../wide/CalendarWide';
 
 const DOT_COLORS: Record<string, { color: string; Icon: React.ElementType }> = {
     hasWorkout:     { color: '#0073ea', Icon: Dumbbell },
@@ -144,6 +146,10 @@ function DayDetailModal({ date, onClose }: { date: string; onClose: () => void }
 }
 
 export default function CalendarView() {
+    return useWide() ? <CalendarWide /> : <PhoneCalendar />;
+}
+
+function PhoneCalendar() {
     const [currentDate, setCurrentDate] = useState(new Date());
     const [calData, setCalData] = useState<Record<string, any>>({});
     const [selectedDate, setSelectedDate] = useState<string | null>(null);

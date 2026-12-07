@@ -1,7 +1,7 @@
 import { LayoutDashboard, Dumbbell, UtensilsCrossed, Flame, Ruler, CalendarDays } from 'lucide-react';
 import { ViewMode } from '../types';
 
-const TABS: { id: ViewMode; label: string; icon: React.ElementType }[] = [
+export const TABS: { id: ViewMode; label: string; icon: React.ElementType }[] = [
     { id: 'dashboard',    label: 'Home',      icon: LayoutDashboard },
     { id: 'workouts',     label: 'Workouts',  icon: Dumbbell },
     { id: 'meals',        label: 'Meals',     icon: UtensilsCrossed },

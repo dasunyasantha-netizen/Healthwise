@@ -6,6 +6,9 @@ import { api } from '../services/api';
 import { Exercise, WorkoutPlan, WorkoutSession } from '../types';
 import { DatePicker } from './DatePicker';
 import { confirmDialog, notifyDialog } from './ConfirmDialog';
+import { startWorkout } from '../lib/startWorkout';
+import { useWide } from '../wide/useWide';
+import WorkoutsWide from '../wide/WorkoutsWide';
 
 type Tab = 'today' | 'plans' | 'library' | 'analytics';
 
@@ -1243,7 +1246,7 @@ function WorkoutAnalytics({ sessions, exercises }: { sessions: WorkoutSession[];
     // Weekly volume: sessions per week
     const weeklyData = (() => {
         const map: Record<string, { week: string; sessions: number; sets: number }> = {};
-        sessions.filter(s => s.status === 'completed').forEach(s => {
+        sessions.filter(s => s.status === 'completed').sort((a, b) => a.date.localeCompare(b.date)).forEach(s => {
             const w = format(startOfWeek(parseISO(s.date), { weekStartsOn: 1 }), 'MMM d');
             if (!map[w]) map[w] = { week: w, sessions: 0, sets: 0 };
             map[w].sessions++;
@@ -1542,12 +1545,13 @@ function DayStrip({ selectedDate, onSelect }: { selectedDate: string; onSelect: 
 
 // ─── MAIN WORKOUTS VIEW ───────────────────────────────────────────────────────
 
-export default function WorkoutsView() {
+export default function WorkoutsView({ action }: { action?: string }) {
+    const wide = useWide();
     const [tab, setTab] = useState<Tab>('today');
     const [plans, setPlans] = useState<WorkoutPlan[]>([]);
     const [sessions, setSessions] = useState<WorkoutSession[]>([]);
     const [exercises, setExercises] = useState<Exercise[]>([]);
-    const [showBuilder, setShowBuilder] = useState(false);
+    const [showBuilder, setShowBuilder] = useState(action === 'new');
     const [editingPlan, setEditingPlan] = useState<WorkoutPlan | undefined>();
     const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
     const [activeSession, setActiveSession] = useState<WorkoutSession | null>(null);
@@ -1565,6 +1569,7 @@ export default function WorkoutsView() {
     const [expandedDoneLogId, setExpandedDoneLogId] = useState<string | null>(null);
     const [showExercisePicker, setShowExercisePicker] = useState(false);
     const [reopeningId, setReopeningId] = useState<string | null>(null);
+    const [allSessions, setAllSessions] = useState<WorkoutSession[]>([]);
     const today = format(new Date(), 'yyyy-MM-dd');
 
     // Sessions for the selected day; an in-progress one becomes the active (editable) workout
@@ -1591,6 +1596,11 @@ export default function WorkoutsView() {
     };
 
     useEffect(() => { load(); }, []);
+
+    // Progress looks at every workout, not just the day on screen
+    useEffect(() => {
+        if (tab === 'analytics') api.workouts.sessions.list().then(setAllSessions).catch(() => {});
+    }, [tab]);
 
     useEffect(() => {
         api.workouts.sessions.byDate(selectedDate).then(applySessions).catch(() => {});
@@ -1708,17 +1718,10 @@ export default function WorkoutsView() {
 
     const startSession = async (plan: WorkoutPlan) => {
         try {
-            const session = await api.workouts.sessions.create({ workoutPlanId: plan.id, date: today });
-            const fullSession = { ...session, exerciseLogs: [] as any[], workoutPlan: { name: plan.name } };
-            for (const pe of plan.exercises) {
-                const log = await api.workouts.sessions.addLog(session.id, {
-                    exerciseId: pe.exerciseId,
-                    orderIndex: pe.orderIndex
-                });
-                fullSession.exerciseLogs.push({ ...log, exercise: pe.exercise, sets: [] });
-            }
-            setSessions(prev => [...prev, fullSession as WorkoutSession]);
-            setActiveSession(fullSession as WorkoutSession);
+            const session = await startWorkout(plan);
+            setSelectedDate(today);
+            setSessions(prev => [...(selectedDate === today ? prev : []), session]);
+            setActiveSession(session);
             setTab('today');
         } catch {}
     };
@@ -1727,6 +1730,97 @@ export default function WorkoutsView() {
     const filtered = exercises.filter(e =>
         (!catFilter || e.category === catFilter) &&
         (!search || e.name.toLowerCase().includes(search.toLowerCase()) || e.primaryMuscle.toLowerCase().includes(search.toLowerCase()))
+    );
+
+    const newExerciseForm = (
+        <div className={wide ? '' : 'card'} style={{ display: 'flex', flexDirection: 'column', gap: 12, ...(wide ? {} : { marginBottom: 12, border: '1.5px solid var(--color-primary)' }) }}>
+            {wide ? <h2>New exercise</h2> : <div style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--color-primary)' }}>New Exercise</div>}
+            <input className="input" placeholder="Exercise name" value={libNewEx.name}
+                onChange={e => setLibNewEx(n => ({ ...n, name: e.target.value }))}
+                onKeyDown={e => e.key === 'Enter' && createLibraryExercise()} autoFocus />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <CustomSelect label="Category" value={libNewEx.category}
+                    options={['Strength','Cardio','Flexibility','Balance','Sports','Other'].map(c => ({ value: c, label: c }))}
+                    onChange={v => setLibNewEx(n => ({ ...n, category: v }))} />
+                <CustomSelect label="Muscle Target" value={libNewEx.primaryMuscle}
+                    options={['Chest','Back','Shoulders','Biceps','Triceps','Core','Quads','Hamstrings','Glutes','Calves','Full Body'].map(m => ({ value: m, label: m }))}
+                    onChange={v => setLibNewEx(n => ({ ...n, primaryMuscle: v }))} />
+                <CustomSelect label="Tracking" value={libNewEx.trackingType}
+                    options={[
+                        { value: 'reps_weight', label: 'Reps + Weight' },
+                        { value: 'reps_only',   label: 'Reps only' },
+                        { value: 'time',        label: 'Time' },
+                        { value: 'distance',    label: 'Distance' },
+                    ]}
+                    onChange={v => setLibNewEx(n => ({ ...n, trackingType: v as Exercise['trackingType'] }))} />
+                <CustomSelect label="Equipment" value={libNewEx.equipment}
+                    options={['Bodyweight','Barbell','Dumbbell','Machine','Cable','Resistance Band','Kettlebell','Other'].map(eq => ({ value: eq, label: eq }))}
+                    onChange={v => setLibNewEx(n => ({ ...n, equipment: v }))} />
+            </div>
+
+            <div style={{ position: 'relative' }}>
+                <Link size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-3)', pointerEvents: 'none' }} />
+                <input className="input" placeholder="Demo video URL (optional)" value={libNewEx.demoVideoUrl}
+                    onChange={e => setLibNewEx(n => ({ ...n, demoVideoUrl: e.target.value }))}
+                    style={{ paddingLeft: 34 }} />
+            </div>
+
+            <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn btn-ghost btn-sm" onClick={() => setShowLibraryNewEx(false)}>Cancel</button>
+                <button className="btn btn-primary btn-sm" style={{ flex: 1, justifyContent: 'center' }}
+                    onClick={createLibraryExercise} disabled={libCreating || !libNewEx.name.trim()}>
+                    {libCreating ? 'Saving...' : 'Save Exercise'}
+                </button>
+            </div>
+        </div>
+    );
+
+    const modals = (
+        <>
+            {showBuilder && <WorkoutPlanBuilder onClose={() => { setShowBuilder(false); setEditingPlan(undefined); }} onSaved={load} editing={editingPlan} />}
+            {selectedExercise && <ExerciseDetailModal exercise={selectedExercise} onClose={() => setSelectedExercise(null)} />}
+            {notesModal && <ExerciseNotesModal exerciseId={notesModal.exerciseId} exerciseName={notesModal.exerciseName} onClose={() => setNotesModal(null)} />}
+            {showExercisePicker && activeSession && (
+                <ExercisePickerModal
+                    exercises={exercises}
+                    existingIds={activeSession.exerciseLogs.map(l => l.exerciseId)}
+                    onPick={addExerciseToActive}
+                    onCreated={ex => setExercises(prev => [...prev, ex])}
+                    onClose={() => setShowExercisePicker(false)}
+                />
+            )}
+        </>
+    );
+
+    if (wide) return (
+        <>
+            <WorkoutsWide
+                tab={tab} setTab={setTab} date={selectedDate} setDate={setSelectedDate}
+                plans={plans} sessions={sessions} exercises={exercises} allSessions={allSessions} active={activeSession}
+                openLogId={expandedLogId} setOpenLogId={setExpandedLogId} prevSets={prevSetsMap}
+                finishing={finishing} reopeningId={reopeningId}
+                onSets={updateActiveLogSets} onToggleLog={toggleLogComplete} onFinish={finishSession}
+                onAddExercise={() => setShowExercisePicker(true)} onReopen={reopenSession} onStart={startSession}
+                onDeleteSession={async s => {
+                    if (!await confirmDialog({ title: 'Delete this workout?', message: 'All exercises and sets logged in it will be removed.', confirmLabel: 'Delete', tone: 'danger', icon: <Trash2 size={22} /> })) return;
+                    await api.workouts.sessions.delete(s.id);
+                    setSessions(prev => prev.filter(x => x.id !== s.id));
+                }}
+                onNewPlan={() => setShowBuilder(true)}
+                onEditPlan={p => { setEditingPlan(p); setShowBuilder(true); }}
+                onDeletePlan={async p => {
+                    if (!await confirmDialog({ title: 'Delete this plan?', message: "This can't be undone.", confirmLabel: 'Delete', tone: 'danger', icon: <Trash2 size={22} /> })) return;
+                    await api.workouts.plans.delete(p.id);
+                    load();
+                }}
+                onNotes={setNotesModal} newExercise={newExerciseForm} newExerciseOpen={showLibraryNewEx} setNewExerciseOpen={setShowLibraryNewEx}
+                Timer={ExerciseTimer} groupOf={getMajorGroup}
+                renderPicker={(selectedId, onPick, onClose) => (
+                    <ProgressionExercisePicker exercises={exercises} sessions={allSessions} selectedId={selectedId} onPick={onPick} onClose={onClose} />
+                )}
+            />
+            {modals}
+        </>
     );
 
     return (
@@ -1959,48 +2053,7 @@ export default function WorkoutsView() {
                         </button>
                     </div>
 
-                    {showLibraryNewEx && (
-                        <div className="card" style={{ marginBottom: 12, border: '1.5px solid var(--color-primary)', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                            <div style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--color-primary)' }}>New Exercise</div>
-                            <input className="input" placeholder="Exercise name" value={libNewEx.name}
-                                onChange={e => setLibNewEx(n => ({ ...n, name: e.target.value }))}
-                                onKeyDown={e => e.key === 'Enter' && createLibraryExercise()} autoFocus />
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                                <CustomSelect label="Category" value={libNewEx.category}
-                                    options={['Strength','Cardio','Flexibility','Balance','Sports','Other'].map(c => ({ value: c, label: c }))}
-                                    onChange={v => setLibNewEx(n => ({ ...n, category: v }))} />
-                                <CustomSelect label="Muscle Target" value={libNewEx.primaryMuscle}
-                                    options={['Chest','Back','Shoulders','Biceps','Triceps','Core','Quads','Hamstrings','Glutes','Calves','Full Body'].map(m => ({ value: m, label: m }))}
-                                    onChange={v => setLibNewEx(n => ({ ...n, primaryMuscle: v }))} />
-                                <CustomSelect label="Tracking" value={libNewEx.trackingType}
-                                    options={[
-                                        { value: 'reps_weight', label: 'Reps + Weight' },
-                                        { value: 'reps_only',   label: 'Reps only' },
-                                        { value: 'time',        label: 'Time' },
-                                        { value: 'distance',    label: 'Distance' },
-                                    ]}
-                                    onChange={v => setLibNewEx(n => ({ ...n, trackingType: v as Exercise['trackingType'] }))} />
-                                <CustomSelect label="Equipment" value={libNewEx.equipment}
-                                    options={['Bodyweight','Barbell','Dumbbell','Machine','Cable','Resistance Band','Kettlebell','Other'].map(eq => ({ value: eq, label: eq }))}
-                                    onChange={v => setLibNewEx(n => ({ ...n, equipment: v }))} />
-                            </div>
-
-                            <div style={{ position: 'relative' }}>
-                                <Link size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-3)', pointerEvents: 'none' }} />
-                                <input className="input" placeholder="Demo video URL (optional)" value={libNewEx.demoVideoUrl}
-                                    onChange={e => setLibNewEx(n => ({ ...n, demoVideoUrl: e.target.value }))}
-                                    style={{ paddingLeft: 34 }} />
-                            </div>
-
-                            <div style={{ display: 'flex', gap: 8 }}>
-                                <button className="btn btn-ghost btn-sm" onClick={() => setShowLibraryNewEx(false)}>Cancel</button>
-                                <button className="btn btn-primary btn-sm" style={{ flex: 1, justifyContent: 'center' }}
-                                    onClick={createLibraryExercise} disabled={libCreating || !libNewEx.name.trim()}>
-                                    {libCreating ? 'Saving...' : 'Save Exercise'}
-                                </button>
-                            </div>
-                        </div>
-                    )}
+                    {showLibraryNewEx && newExerciseForm}
 
                     <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4, marginBottom: 12 }}>
                         <button onClick={() => setCatFilter('')}
@@ -2031,21 +2084,10 @@ export default function WorkoutsView() {
             )}
 
             {tab === 'analytics' && (
-                <WorkoutAnalytics sessions={sessions} exercises={exercises} />
+                <WorkoutAnalytics sessions={allSessions} exercises={exercises} />
             )}
 
-            {showBuilder && <WorkoutPlanBuilder onClose={() => { setShowBuilder(false); setEditingPlan(undefined); }} onSaved={load} editing={editingPlan} />}
-            {selectedExercise && <ExerciseDetailModal exercise={selectedExercise} onClose={() => setSelectedExercise(null)} />}
-            {notesModal && <ExerciseNotesModal exerciseId={notesModal.exerciseId} exerciseName={notesModal.exerciseName} onClose={() => setNotesModal(null)} />}
-            {showExercisePicker && activeSession && (
-                <ExercisePickerModal
-                    exercises={exercises}
-                    existingIds={activeSession.exerciseLogs.map(l => l.exerciseId)}
-                    onPick={addExerciseToActive}
-                    onCreated={ex => setExercises(prev => [...prev, ex])}
-                    onClose={() => setShowExercisePicker(false)}
-                />
-            )}
+            {modals}
         </div>
     );
 }

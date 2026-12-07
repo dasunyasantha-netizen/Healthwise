@@ -15,7 +15,7 @@ This guide explains how to deploy updates from your local development environmen
 ### Frontend Only Changes
 ```bash
 # 1. Commit and push locally
-cd "c:\Users\dasun\Dasun Systems\Syswise\healthwise-local"
+cd "D:\Main Systems\Syswise\healthwise-local"
 git add .
 git commit -m "your commit message"
 git push origin main
@@ -27,7 +27,7 @@ ssh syswise-hetzner "cd /var/www/healthwise && git pull origin main && npm insta
 ### Backend Changes (includes server/ folder)
 ```bash
 # 1. Commit and push locally
-cd "c:\Users\dasun\Dasun Systems\Syswise\healthwise-local"
+cd "D:\Main Systems\Syswise\healthwise-local"
 git add .
 git commit -m "your commit message"
 git push origin main
@@ -48,7 +48,7 @@ ssh syswise-hetzner "cd /var/www/healthwise && git pull origin main && npm insta
 ### Step 1: Commit Your Changes Locally
 
 ```bash
-cd "c:\Users\dasun\Dasun Systems\Syswise\healthwise-local"
+cd "D:\Main Systems\Syswise\healthwise-local"
 git status
 git add <files>
 git commit -m "feat: description of change"

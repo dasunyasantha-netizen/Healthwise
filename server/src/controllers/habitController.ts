@@ -97,9 +97,9 @@ export const getHabitStats = async (req: AuthRequest, res: Response) => {
     const today = format(new Date(), 'yyyy-MM-dd');
     const completedDates = new Set(completions.map(c => c.date));
 
-    // Current streak (backwards from today)
+    // Current streak, counted back from today. A day that isn't over yet doesn't break it.
     let currentStreak = 0;
-    let checkDate = today;
+    let checkDate = completedDates.has(today) ? today : format(subDays(parseISO(today), 1), 'yyyy-MM-dd');
     while (completedDates.has(checkDate)) {
         currentStreak++;
         checkDate = format(subDays(parseISO(checkDate), 1), 'yyyy-MM-dd');

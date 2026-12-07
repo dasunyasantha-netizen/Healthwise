@@ -13,13 +13,17 @@ import CalendarView from './components/CalendarView';
 import AuthScreen from './components/AuthScreen';
 import { signOut, watchSharedSignOut } from './services/sharedAuth';
 import { captureLaunchSource, type LaunchSource } from './services/launchSource';
+import { useWide } from './wide/useWide';
+import Sidebar from './wide/Sidebar';
 
 export default function App() {
     useEffect(() => watchSharedSignOut(), []);
     const [launchSource] = useState<LaunchSource>(() => captureLaunchSource());
     const [user, setUser] = useState<User | null>(null);
     const [token, setToken] = useState<string | null>(null);
+    const wide = useWide();
     const [view, setView] = useState<ViewMode>('dashboard');
+    const [action, setAction] = useState<string | undefined>();   // what to open on arrival, e.g. the meal form
     const [dashboard, setDashboard] = useState<DashboardData | null>(null);
     const [loading, setLoading] = useState(true);
     const [dashLoading, setDashLoading] = useState(false);
@@ -109,8 +113,10 @@ export default function App() {
         signOut();
     };
 
-    const handleViewChange = (v: ViewMode) => {
+    const handleViewChange = (v: ViewMode, next?: string) => {
+        setAction(next);
         setView(v);
+        if (wide) window.scrollTo(0, 0);
     };
 
     if (loading) {
@@ -131,19 +137,25 @@ export default function App() {
         }} />;
     }
 
+    const screen = (
+        <>
+            {view === 'dashboard'    && <Dashboard data={dashboard} loading={dashLoading} userName={user.name} onRefresh={loadDashboard} onNavigate={handleViewChange} />}
+            {view === 'workouts'     && <WorkoutsView action={action} />}
+            {view === 'meals'        && <MealsView action={action} />}
+            {view === 'habits'       && <HabitsView action={action} />}
+            {view === 'measurements' && <MeasurementsView action={action} />}
+            {view === 'calendar'     && <CalendarView />}
+        </>
+    );
+
+    // One tree for both layouts, so resizing the window keeps you on the same screen
     return (
         <>
-        <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
-            <Header user={user} onLogout={logout} launchSource={launchSource} />
-            <main style={{ flex: 1 }}>
-                {view === 'dashboard'    && <Dashboard data={dashboard} loading={dashLoading} onRefresh={loadDashboard} onNavigate={handleViewChange} />}
-                {view === 'workouts'     && <WorkoutsView />}
-                {view === 'meals'        && <MealsView />}
-                {view === 'habits'       && <HabitsView />}
-                {view === 'measurements' && <MeasurementsView />}
-                {view === 'calendar'     && <CalendarView />}
-            </main>
-            <BottomNav current={view} onChange={handleViewChange} />
+        <div style={wide ? undefined : { minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
+            {wide ? <Sidebar user={user} current={view} onChange={v => handleViewChange(v)} onLogout={logout} />
+                : <Header user={user} onLogout={logout} launchSource={launchSource} />}
+            <main className={wide ? 'w-main' : undefined} style={wide ? undefined : { flex: 1 }}>{screen}</main>
+            {!wide && <BottomNav current={view} onChange={v => handleViewChange(v)} />}
         </div>
         <VersionBanner />
         </>

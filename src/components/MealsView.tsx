@@ -4,6 +4,8 @@ import { format, subDays, addDays } from 'date-fns';
 import { api } from '../services/api';
 import { MealLog, FastingSession } from '../types';
 import { DatePicker } from './DatePicker';
+import { useWide } from '../wide/useWide';
+import MealsWide from '../wide/MealsWide';
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack', 'other'] as const;
 const FASTING_PRESETS = [12, 14, 16, 18, 20, 24];
@@ -310,11 +312,12 @@ function FastingView() {
     );
 }
 
-export default function MealsView() {
-    const [tab, setTab] = useState<'log' | 'fasting'>('log');
+export default function MealsView({ action }: { action?: string }) {
+    const wide = useWide();
+    const [tab, setTab] = useState<'log' | 'fasting'>(action === 'fasting' ? 'fasting' : 'log');
     const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
     const [meals, setMeals] = useState<MealLog[]>([]);
-    const [showForm, setShowForm] = useState(false);
+    const [showForm, setShowForm] = useState(action === 'new');
     const [editingMeal, setEditingMeal] = useState<MealLog | undefined>();
 
     const load = async () => {
@@ -333,6 +336,16 @@ export default function MealsView() {
         fat: meals.reduce((s, m) => s + (m.fat || 0), 0),
         water: meals.reduce((s, m) => s + (m.waterMl || 0), 0),
     };
+
+    const form = showForm && <MealForm date={date} onClose={() => { setShowForm(false); setEditingMeal(undefined); }} onSaved={load} editing={editingMeal} />;
+
+    if (wide) return (
+        <>
+            <MealsWide tab={tab} setTab={setTab} date={date} setDate={setDate} meals={meals} reload={load}
+                onNew={() => setShowForm(true)} onEdit={m => { setEditingMeal(m); setShowForm(true); }} />
+            {form}
+        </>
+    );
 
     return (
         <div className="page">
@@ -435,7 +448,7 @@ export default function MealsView() {
 
             {tab === 'fasting' && <FastingView />}
 
-            {showForm && <MealForm date={date} onClose={() => { setShowForm(false); setEditingMeal(undefined); }} onSaved={load} editing={editingMeal} />}
+            {form}
         </div>
     );
 }

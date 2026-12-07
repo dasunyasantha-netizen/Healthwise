@@ -8,7 +8,7 @@ interface Props {
     launchSource: LaunchSource;
 }
 
-function Avatar({ user }: { user: User }) {
+export function Avatar({ user, size = 34 }: { user: User; size?: number }) {
     const initials = user.name
         .split(' ')
         .filter(Boolean)
@@ -22,7 +22,7 @@ function Avatar({ user }: { user: User }) {
                 src={user.avatarUrl}
                 alt={user.name}
                 style={{
-                    width: 34, height: 34, borderRadius: '50%',
+                    width: size, height: size, borderRadius: '50%',
                     objectFit: 'cover', border: '2px solid var(--color-border-light)',
                     flexShrink: 0
                 }}
@@ -33,7 +33,7 @@ function Avatar({ user }: { user: User }) {
 
     return (
         <div style={{
-            width: 34, height: 34, borderRadius: '50%', flexShrink: 0,
+            width: size, height: size, borderRadius: '50%', flexShrink: 0,
             background: 'var(--color-primary)', color: '#fff',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: '0.75rem', fontWeight: 700, letterSpacing: '.02em'

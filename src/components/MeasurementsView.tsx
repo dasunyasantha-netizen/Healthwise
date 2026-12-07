@@ -5,6 +5,8 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { api } from '../services/api';
 import { DatePicker } from './DatePicker';
 import { confirmDialog } from './ConfirmDialog';
+import { useWide } from '../wide/useWide';
+import BodyWide from '../wide/BodyWide';
 import { HealthMeasurement } from '../types';
 
 type Tab = 'latest' | 'form' | 'charts';
@@ -142,9 +144,11 @@ function Trend({ current, prev }: { current?: number | null; prev?: number | nul
     );
 }
 
-export default function MeasurementsView() {
+export default function MeasurementsView({ action }: { action?: string }) {
+    const wide = useWide();
+    const [loaded, setLoaded] = useState(false);
     const [tab, setTab] = useState<Tab>('latest');
-    const [showForm, setShowForm] = useState(false);
+    const [showForm, setShowForm] = useState(action === 'new');
     const [editingMeasurement, setEditingMeasurement] = useState<HealthMeasurement | undefined>();
     const [measurements, setMeasurements] = useState<HealthMeasurement[]>([]);
     const [latestStatus, setLatestStatus] = useState<any>(null);
@@ -160,7 +164,7 @@ export default function MeasurementsView() {
             setMeasurements(list);
             setLatestStatus(ls);
             setTrends(tr);
-        } catch {}
+        } catch {} finally { setLoaded(true); }
     };
 
     useEffect(() => { load(); }, []);
@@ -191,6 +195,21 @@ export default function MeasurementsView() {
             </div>
         );
     };
+
+    const form = showForm && <MeasurementForm onClose={() => { setShowForm(false); setEditingMeasurement(undefined); }} onSaved={load} editing={editingMeasurement} />;
+
+    if (wide) return (
+        <>
+            <BodyWide list={measurements} loaded={loaded} overdue={latestStatus?.status === 'overdue' ? latestStatus.message : undefined}
+                onNew={() => setShowForm(true)} onEdit={m => { setEditingMeasurement(m); setShowForm(true); }}
+                onDelete={async m => {
+                    if (!await confirmDialog({ title: 'Delete this measurement?', message: "This can't be undone.", confirmLabel: 'Delete', tone: 'danger', icon: <Trash2 size={22} /> })) return;
+                    await api.measurements.delete(m.id);
+                    load();
+                }} />
+            {form}
+        </>
+    );
 
     return (
         <div className="page">
@@ -392,7 +411,7 @@ export default function MeasurementsView() {
                 </div>
             )}
 
-            {showForm && <MeasurementForm onClose={() => { setShowForm(false); setEditingMeasurement(undefined); }} onSaved={load} editing={editingMeasurement} />}
+            {form}
         </div>
     );
 }

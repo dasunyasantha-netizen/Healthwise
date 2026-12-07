@@ -3,6 +3,8 @@ import { Plus, X, Flame, CheckCircle2, Trophy, Trash2, Pencil } from 'lucide-rea
 import { format } from 'date-fns';
 import { api } from '../services/api';
 import { confirmDialog } from './ConfirmDialog';
+import { useWide } from '../wide/useWide';
+import StreaksWide from '../wide/StreaksWide';
 import { Habit, HabitWithCompletion, HabitStats } from '../types';
 
 const MILESTONE_BADGES: Record<number, { label: string; color: string }> = {
@@ -240,9 +242,11 @@ function NewHabitForm({ onClose, onSaved, editing }: { onClose: () => void; onSa
     );
 }
 
-export default function HabitsView() {
+export default function HabitsView({ action }: { action?: string }) {
+    const wide = useWide();
+    const [loaded, setLoaded] = useState(false);
     const [habits, setHabits] = useState<HabitWithCompletion[]>([]);
-    const [showForm, setShowForm] = useState(false);
+    const [showForm, setShowForm] = useState(action === 'new');
     const [selectedHabit, setSelectedHabit] = useState<Habit | null>(null);
     const [editingHabit, setEditingHabit] = useState<Habit | undefined>();
     const today = format(new Date(), 'yyyy-MM-dd');
@@ -251,7 +255,7 @@ export default function HabitsView() {
         try {
             const data = await api.habits.byDate(today);
             setHabits(data);
-        } catch {}
+        } catch {} finally { setLoaded(true); }
     };
 
     useEffect(() => { load(); }, []);
@@ -277,6 +281,21 @@ export default function HabitsView() {
         : completedCount === 0 && totalCount > 0
         ? "Ready to start? Tick off your first habit."
         : `${totalCount - completedCount} habit${totalCount - completedCount !== 1 ? 's' : ''} remaining.`;
+
+    const form = showForm && <NewHabitForm onClose={() => { setShowForm(false); setEditingHabit(undefined); }} onSaved={load} editing={editingHabit} />;
+
+    if (wide) return (
+        <>
+            <StreaksWide habits={habits} loaded={loaded} onToggle={toggle} onNew={() => setShowForm(true)}
+                onEdit={h => { setEditingHabit(h); setShowForm(true); }}
+                onDelete={async h => {
+                    if (!await confirmDialog({ title: 'Delete this habit?', message: "This can't be undone.", confirmLabel: 'Delete', tone: 'danger', icon: <Trash2 size={22} /> })) return;
+                    await api.habits.delete(h.id);
+                    load();
+                }} />
+            {form}
+        </>
+    );
 
     return (
         <div className="page">
@@ -359,7 +378,7 @@ export default function HabitsView() {
                 })
             )}
 
-            {showForm && <NewHabitForm onClose={() => { setShowForm(false); setEditingHabit(undefined); }} onSaved={load} editing={editingHabit} />}
+            {form}
             {selectedHabit && <HabitStatsModal habit={selectedHabit} onClose={() => setSelectedHabit(null)} />}
         </div>
     );
