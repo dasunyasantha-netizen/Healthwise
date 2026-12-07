@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import prisma from '../prisma';
+import { NO_SHARES } from './coaching';
 
 /**
  * SysWise account deletion. SysWise calls POST /api/syswise/account-deleted with
@@ -19,6 +20,11 @@ export function deletionKeyMatches(presented: unknown): boolean {
 
 export async function endSessions(userId: number): Promise<void> {
     await prisma.session.deleteMany({ where: { userId } });
+    // A closed account stops training and being trained straight away, so nobody keeps seeing the records
+    await prisma.trainerClient.updateMany({
+        where: { OR: [{ trainerId: userId }, { clientId: userId }], status: { in: ['invited', 'active'] } },
+        data: { status: 'ended', endedAt: new Date(), ...NO_SHARES },
+    });
 }
 
 export async function purgeUser(userId: number): Promise<void> {
@@ -39,6 +45,8 @@ export async function purgeUser(userId: number): Promise<void> {
             if (used) await tx.exercise.update({ where: { id }, data: { createdByUserId: null } });
             else await tx.exercise.delete({ where: { id } });
         }
+        await tx.trainerClient.deleteMany({ where: { clientId: userId } }); // the trainer's notes about them cascade
+        await tx.trainer.deleteMany({ where: { userId } }); // their client list cascades
         await tx.settings.deleteMany({ where: { userId } });
         await tx.session.deleteMany({ where: { userId } });
     });

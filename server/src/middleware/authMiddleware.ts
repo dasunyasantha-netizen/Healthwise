@@ -4,7 +4,7 @@ import prisma from '../prisma';
 import { guardSupportRequest } from '../lib/supportAccess';
 
 export interface AuthRequest extends Request {
-    user?: { userId: number; syswiseToken?: string };
+    user?: { userId: number; syswiseToken?: string; previewMode?: boolean };
 }
 
 export const authenticateToken = async (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -29,7 +29,7 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
     // Preview tokens (superuser "view as") carry the superuser's own SysWise token and
     // must not read the target's session — it may be stale or absent entirely.
     if (decoded.previewMode) {
-        req.user = { userId, syswiseToken: decoded.syswiseToken };
+        req.user = { userId, syswiseToken: decoded.syswiseToken, previewMode: true };
         next();
         return;
     }

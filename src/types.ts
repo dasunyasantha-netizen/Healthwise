@@ -201,4 +201,5 @@ export interface DashboardData {
     weeklyWorkoutCount: number;
 }
 
-export type ViewMode = 'dashboard' | 'workouts' | 'meals' | 'habits' | 'measurements' | 'calendar';
+export type ViewMode = 'dashboard' | 'workouts' | 'meals' | 'habits' | 'measurements' | 'calendar'
+    | 'you' | 'invite' | 'support' | 'coach-today' | 'coach-clients' | 'coach-client';

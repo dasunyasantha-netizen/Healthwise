@@ -238,3 +238,59 @@ model HealthMeasurement {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 }
+
+// ─── TRAINERS AND CLIENTS ────────────────────────────────────────────────────
+
+model Trainer {
+  userId    Int      @id // SysWise user
+  name      String
+  headline  String?  // shown under the name, e.g. "Personal trainer, Colombo 7"
+  active    Boolean  @default(true)
+  freeUntil DateTime // three months from the first time trainer mode is turned on
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clients TrainerClient[]
+}
+
+// One row per trainer and client. The client decides what is shared; nothing is until they accept.
+model TrainerClient {
+  id              String    @id @default(uuid())
+  trainerId       Int
+  trainer         Trainer   @relation(fields: [trainerId], references: [userId], onDelete: Cascade)
+  clientId        Int // SysWise user
+  clientName      String
+  clientPhone     String?
+  status          String    @default("invited") // invited, active, declined, ended
+  message         String?
+  goal            String?
+  monthlyFee      Int? // LKR, paid straight to the trainer
+  workoutsPerWeek Int?
+  shareWorkouts   Boolean   @default(false)
+  shareMeals      Boolean   @default(false)
+  shareBody       Boolean   @default(false) // weight and waist
+  shareHabits     Boolean   @default(false) // streaks and fasting
+  shareVitals     Boolean   @default(false) // blood pressure, glucose, heart rate
+  invitedAt       DateTime  @default(now())
+  remindedAt      DateTime?
+  startedAt       DateTime?
+  endedAt         DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  notes TrainerNote[]
+
+  @@unique([trainerId, clientId])
+  @@index([clientId, status])
+}
+
+// The trainer's own notes. Clients never see these.
+model TrainerNote {
+  id        String        @id @default(uuid())
+  linkId    String
+  link      TrainerClient @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  text      String
+  createdAt DateTime      @default(now())
+
+  @@index([linkId])
+}

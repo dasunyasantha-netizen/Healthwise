@@ -5,6 +5,8 @@ import { launcherHomeUrl, type LaunchSource } from '../services/launchSource';
 interface Props {
     user: User;
     onLogout: () => void;
+    onYou: () => void;
+    news?: boolean;   // an invitation is waiting
     launchSource: LaunchSource;
 }
 
@@ -43,7 +45,7 @@ export function Avatar({ user, size = 34 }: { user: User; size?: number }) {
     );
 }
 
-export default function Header({ user, onLogout }: Props) {
+export default function Header({ user, onLogout, onYou, news }: Props) {
     return (
         <header className="app-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -64,7 +66,7 @@ export default function Header({ user, onLogout }: Props) {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Avatar user={user} />
+                <button className="c-avatar" onClick={onYou} title="You" aria-label={news ? 'You, one invitation waiting' : 'You'}><Avatar user={user} />{news && <span className="c-dot" />}</button>
                 <a href={launcherHomeUrl('pickiti')} className="btn btn-ghost btn-icon" title="Back to Pickiti" aria-label="Back to Pickiti">
                     <img src={`${import.meta.env.BASE_URL}pickiti-mark.png`} alt="" width={26} height={26} style={{ objectFit: 'contain' }} />
                 </a>

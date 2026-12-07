@@ -4,6 +4,7 @@ import App from './App';
 import { installKeyboardSafe } from './lib/keyboardSafe';
 import './styles.css';
 import './wide/wide.css';
+import './coach/coach.css';
 
 installKeyboardSafe();
 

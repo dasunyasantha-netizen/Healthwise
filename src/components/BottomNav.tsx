@@ -1,4 +1,4 @@
-import { LayoutDashboard, Dumbbell, UtensilsCrossed, Flame, Ruler, CalendarDays } from 'lucide-react';
+import { LayoutDashboard, Dumbbell, UtensilsCrossed, Flame, Ruler, CalendarDays, Sun, Users } from 'lucide-react';
 import { ViewMode } from '../types';
 
 export const TABS: { id: ViewMode; label: string; icon: React.ElementType }[] = [
@@ -10,15 +10,21 @@ export const TABS: { id: ViewMode; label: string; icon: React.ElementType }[] = 
     { id: 'calendar',     label: 'Calendar',  icon: CalendarDays },
 ];
 
+export const COACH_TABS: typeof TABS = [
+    { id: 'coach-today',   label: 'Today',   icon: Sun },
+    { id: 'coach-clients', label: 'Clients', icon: Users },
+];
+
 interface Props {
+    tabs?: typeof TABS;
     current: ViewMode;
     onChange: (v: ViewMode) => void;
 }
 
-export default function BottomNav({ current, onChange }: Props) {
+export default function BottomNav({ tabs = TABS, current, onChange }: Props) {
     return (
         <nav className="bottom-nav">
-            {TABS.map(tab => {
+            {tabs.map(tab => {
                 const Icon = tab.icon;
                 const active = current === tab.id;
                 return (

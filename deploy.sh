@@ -26,7 +26,11 @@ echo "[remote] Pulling from GitHub..."
 git fetch origin main && git reset --hard origin/main
 echo "[remote] Installing dependencies..."
 npm install --silent
-cd server && npm install --silent && npm run build
+cd server && npm install --silent
+echo "[remote] Updating the database..."
+npx prisma db push --skip-generate </dev/null   # stops the deploy if a change would lose data
+npx prisma generate </dev/null >/dev/null
+npm run build
 cd ..
 CURRENT_SHA=$(git rev-parse HEAD)
 CACHE_VERSION=$(git rev-parse --short HEAD)

@@ -88,7 +88,9 @@ export const ssoLogin = async (req: Request, res: Response) => {
         }
 
         const hwToken = jwt.sign(
-            { userId: effectiveUserId, previewMode, previewSaveChanges: saveChanges, syswiseToken: ssoToken, support },
+            { userId: effectiveUserId, previewMode, previewSaveChanges: saveChanges, syswiseToken: ssoToken, support,
+              // For the app's own screens only; the server asks SysWise again before it trusts either
+              previewName: previewMode ? userName : undefined, superuser: !previewMode && identity.isSuperuser },
             process.env.JWT_SECRET as string,
             { expiresIn }
         );

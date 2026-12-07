@@ -62,11 +62,11 @@ export function Stat({ label, value, unit, note, icon, tone }: {
     );
 }
 
-export function Seg<T extends string>({ value, options, onChange, label }: {
-    value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string;
+export function Seg<T extends string>({ value, options, onChange, label, className = '' }: {
+    value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string; className?: string;
 }) {
     return (
-        <div className="w-seg" role="group" aria-label={label}>
+        <div className={`w-seg ${className}`} role="group" aria-label={label}>
             {options.map(o => (
                 <button key={o.id} className={o.id === value ? 'on' : ''} aria-pressed={o.id === value} onClick={() => onChange(o.id)}>{o.label}</button>
             ))}

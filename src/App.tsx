@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useLayoutEffect } from 'react';
 import { VersionBanner } from './components/VersionBanner';
 import { api } from './services/api';
 import { ViewMode, User, DashboardData } from './types';
@@ -15,6 +15,17 @@ import { signOut, watchSharedSignOut } from './services/sharedAuth';
 import { captureLaunchSource, type LaunchSource } from './services/launchSource';
 import { useWide } from './wide/useWide';
 import Sidebar from './wide/Sidebar';
+import { Seg } from './wide/ui';
+import { COACH_TABS } from './components/BottomNav';
+import { claims } from './services/supportAccess';
+import type { Coaching } from './coach/parts';
+import Clients from './coach/Clients';
+import ClientPage from './coach/ClientPage';
+import You, { Invitation, InviteBanner } from './coach/You';
+import SupportPage, { SupportFrame } from './coach/Support';
+
+type Area = 'health' | 'clients';
+const AREA_KEY = 'healthwise_area';
 
 export default function App() {
     useEffect(() => watchSharedSignOut(), []);
@@ -27,6 +38,32 @@ export default function App() {
     const [dashboard, setDashboard] = useState<DashboardData | null>(null);
     const [loading, setLoading] = useState(true);
     const [dashLoading, setDashLoading] = useState(false);
+    const [coaching, setCoaching] = useState<Coaching | null>(null);
+    const [area, setAreaState] = useState<Area>('health');
+    const [openId, setOpenId] = useState('');   // the client or invitation on screen
+    const [arrival] = useState(() => new URLSearchParams(window.location.search).get('open'));   // from a notification
+
+    const ivory = wide || area === 'clients' || ['you', 'invite', 'support'].includes(view);
+    useLayoutEffect(() => { document.documentElement.classList.toggle('ivory', ivory); }, [ivory]);
+
+    const loadCoaching = useCallback(() => api.coaching.get().then((c: Coaching) => { setCoaching(c); return c; }).catch(() => null), []);
+
+    const goArea = (next: Area) => {
+        setAreaState(next);
+        localStorage.setItem(AREA_KEY, next);
+        handleViewChange(next === 'clients' ? 'coach-today' : 'dashboard');
+    };
+
+    useEffect(() => {
+        if (!token) return;
+        loadCoaching().then(c => {
+            if (!c) return;
+            const invite = c.trainers.find(t => t.status === 'invited');
+            if (arrival) window.history.replaceState({}, '', window.location.pathname);
+            if (arrival === 'invite' && invite) { setOpenId(invite.id); setView('invite'); }
+            else if (c.trainer?.active && (arrival === 'clients' || (!arrival && localStorage.getItem(AREA_KEY) === 'clients'))) goArea('clients');
+        });
+    }, [token]);
 
     // Boot: check for token in URL or localStorage
     useEffect(() => {
@@ -45,8 +82,8 @@ export default function App() {
                 setToken(stored);
                 setUser(base);
                 setLoading(false);
-                // Refresh avatar silently
-                api.user.profile().then((profile: any) => {
+                // Refresh avatar silently (a support visit would fetch the superuser's own)
+                if (!claims(stored)?.previewMode) api.user.profile().then((profile: any) => {
                     const updated: User = {
                         ...base,
                         avatarUrl: profile.avatarUrl || profile.avatar_url || base.avatarUrl,
@@ -64,13 +101,15 @@ export default function App() {
         try {
             const payload = JSON.parse(atob(t.split('.')[1]));
             const storedUser = localStorage.getItem('healthwise_user');
-            const base: User = storedUser
+            const support = claims(t);
+            const base: User = support?.previewMode ? { id: payload.userId, name: support.previewName || 'User', email: '' } : storedUser
                 ? JSON.parse(storedUser)
                 : { id: payload.userId, name: 'User', email: '' };
             setToken(t);
             setUser(base);
+            localStorage.setItem('healthwise_user', JSON.stringify(base));
             // Fetch profile in background to get avatarUrl
-            api.user.profile().then((profile: any) => {
+            if (!support?.previewMode) api.user.profile().then((profile: any) => {
                 const updated: User = {
                     ...base,
                     name: profile.name || base.name,
@@ -116,7 +155,7 @@ export default function App() {
     const handleViewChange = (v: ViewMode, next?: string) => {
         setAction(next);
         setView(v);
-        if (wide) window.scrollTo(0, 0);
+        if (wide || v === 'you' || v === 'invite' || v === 'support' || v.startsWith('coach')) window.scrollTo(0, 0);
     };
 
     if (loading) {
@@ -137,8 +176,22 @@ export default function App() {
         }} />;
     }
 
+    const invites = coaching?.trainers.filter(t => t.status === 'invited') ?? [];
+    const invite = invites.find(t => t.id === openId);
+    const trainer = coaching?.trainer?.active ? coaching.trainer : null;
+    const openInvite = (id: string) => { setOpenId(id); handleViewChange('invite'); };
+    const reloadCoaching = () => loadCoaching().then(c => { if (c && !c.trainer?.active && area === 'clients') { setAreaState('health'); localStorage.setItem(AREA_KEY, 'health'); } });
+
     const screen = (
         <>
+            {view === 'dashboard' && invites.length > 0 && <div className="c-invites"><InviteBanner invites={invites} onOpen={openInvite} /></div>}
+            {(view === 'you' || (view === 'invite' && !invite)) && <You user={user} coaching={coaching} superuser={!!claims()?.superuser} onReload={reloadCoaching} onInvite={openInvite}
+                onClients={() => goArea('clients')} onSupport={() => handleViewChange('support')} onLogout={logout} />}
+            {view === 'invite' && invite && <Invitation invite={invite} onBack={() => handleViewChange('you')} onDone={() => { handleViewChange('you'); loadCoaching(); }} />}
+            {view === 'support' && <SupportPage onBack={() => handleViewChange('you')} />}
+            {(view === 'coach-today' || view === 'coach-clients') && <Clients key={view} page={view === 'coach-today' ? 'today' : 'clients'} trainerName={trainer?.name ?? user.name}
+                onOpen={id => { setOpenId(id); handleViewChange('coach-client'); }} onPage={() => handleViewChange('coach-clients')} />}
+            {view === 'coach-client' && <ClientPage id={openId} onBack={() => handleViewChange('coach-clients')} />}
             {view === 'dashboard'    && <Dashboard data={dashboard} loading={dashLoading} userName={user.name} onRefresh={loadDashboard} onNavigate={handleViewChange} />}
             {view === 'workouts'     && <WorkoutsView action={action} />}
             {view === 'meals'        && <MealsView action={action} />}
@@ -150,14 +203,15 @@ export default function App() {
 
     // One tree for both layouts, so resizing the window keeps you on the same screen
     return (
-        <>
+        <SupportFrame>
         <div style={wide ? undefined : { minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
-            {wide ? <Sidebar user={user} current={view} onChange={v => handleViewChange(v)} onLogout={logout} />
-                : <Header user={user} onLogout={logout} launchSource={launchSource} />}
+            {wide ? <Sidebar user={user} current={view} area={area} trainer={!!trainer} news={invites.length > 0} onArea={goArea} onChange={v => handleViewChange(v)} onLogout={logout} />
+                : <Header user={user} onLogout={logout} onYou={() => handleViewChange('you')} news={invites.length > 0} launchSource={launchSource} />}
+            {!wide && trainer && <div className="c-mode-bar"><Seg className="c-mode" label="My health or my clients" value={area} onChange={goArea} options={[{ id: 'health', label: 'My health' }, { id: 'clients', label: 'My clients' }]} /></div>}
             <main className={wide ? 'w-main' : undefined} style={wide ? undefined : { flex: 1 }}>{screen}</main>
-            {!wide && <BottomNav current={view} onChange={v => handleViewChange(v)} />}
+            {!wide && <BottomNav tabs={area === 'clients' ? COACH_TABS : undefined} current={view === 'coach-client' ? 'coach-clients' : view} onChange={v => handleViewChange(v)} />}
         </div>
         <VersionBanner />
-        </>
+        </SupportFrame>
     );
 }

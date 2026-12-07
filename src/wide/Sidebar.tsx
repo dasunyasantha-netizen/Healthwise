@@ -1,14 +1,15 @@
-import { LogOut } from 'lucide-react';
+import { ArrowLeftRight, LogOut } from 'lucide-react';
 import { User, ViewMode } from '../types';
-import { TABS } from '../components/BottomNav';
+import { COACH_TABS, TABS } from '../components/BottomNav';
+import { Seg } from './ui';
 import { Avatar } from '../components/Header';
 import { launcherHomeUrl } from '../services/launchSource';
 
 const BASE = (import.meta as any).env.BASE_URL as string;
 
 // 88px icon rail on tablets, 256px sidebar on desktops (the width switch is in wide.css).
-export default function Sidebar({ user, current, onChange, onLogout }: {
-    user: User; current: ViewMode; onChange: (v: ViewMode) => void; onLogout: () => void;
+export default function Sidebar({ user, current, area, trainer, news, onArea, onChange, onLogout }: {
+    user: User; current: ViewMode; area: 'health' | 'clients'; trainer: boolean; news: boolean; onArea: (a: 'health' | 'clients') => void; onChange: (v: ViewMode) => void; onLogout: () => void;
 }) {
     return (
         <aside className="w-side">
@@ -22,10 +23,18 @@ export default function Sidebar({ user, current, onChange, onLogout }: {
                 <span className="w-brand-name w-full-only">HealthWise</span>
             </div>
 
+            {trainer && (
+                <>
+                    <div className="w-full-only"><Seg className="c-mode" label="My health or my clients" value={area} onChange={onArea} options={[{ id: 'health', label: 'My health' }, { id: 'clients', label: 'My clients' }]} /></div>
+                    <button className="c-swap w-rail-only" onClick={() => onArea(area === 'health' ? 'clients' : 'health')}
+                        aria-label={area === 'health' ? 'Go to my clients' : 'Go to my health'}><ArrowLeftRight size={16} />{area === 'health' ? 'Clients' : 'Health'}</button>
+                </>
+            )}
+
             <nav className="w-nav" aria-label="Main">
-                {TABS.map(t => {
+                {(area === 'clients' ? COACH_TABS : TABS).map(t => {
                     const Icon = t.icon;
-                    const active = current === t.id;
+                    const active = current === t.id || (t.id === 'coach-clients' && current === 'coach-client');
                     return (
                         <button key={t.id} className={`w-nav-item${active ? ' on' : ''}`} aria-current={active ? 'page' : undefined}
                             onClick={() => onChange(t.id)}>
@@ -37,11 +46,13 @@ export default function Sidebar({ user, current, onChange, onLogout }: {
             </nav>
 
             <div className="w-me">
-                <Avatar user={user} size={40} />
+                <button className={`c-me${['you', 'invite', 'support'].includes(current) ? ' on' : ''}`} onClick={() => onChange('you')} title="You" aria-label={news ? 'You, one invitation waiting' : 'You'}>
+                <span style={{ position: 'relative', display: 'flex' }}><Avatar user={user} size={40} />{news && <span className="c-dot" />}</span>
                 <div className="w-me-text w-full-only">
                     <div className="w-me-name">{user.name}</div>
                     {user.email && <div className="w-me-sub">{user.email}</div>}
                 </div>
+                </button>
                 <button className="w-iconbtn plain" onClick={onLogout} title="Sign out" aria-label="Sign out"><LogOut size={18} /></button>
             </div>
         </aside>

@@ -1,6 +1,7 @@
 import { requireSharedSignIn } from './sharedAuth';
+import { leaveSupport } from './supportAccess';
 
-const getBaseUrl = () => {
+export const getBaseUrl = () => {
     if (typeof window === 'undefined') return '';
     const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     return isLocal ? 'http://localhost:4500/api' : '/healthwise-api/api';
@@ -19,7 +20,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
         body: body ? JSON.stringify(body) : undefined
     });
 
-    if (res.status === 401 && token) requireSharedSignIn();
+    // A support visit that ran out goes back to the superuser's own account
+    if (res.status === 401 && token && !leaveSupport()) requireSharedSignIn();
     if (!res.ok) {
         const err = await res.json().catch(() => ({ error: 'Request failed' }));
         throw new Error(err.error || `HTTP ${res.status}`);
@@ -128,6 +130,29 @@ export const api = {
         create: (data: unknown) => post<any>('/measurements', data),
         update: (id: string, data: unknown) => put<any>(`/measurements/${id}`, data),
         delete: (id: string)    => del<any>(`/measurements/${id}`),
+    },
+
+    coaching: {
+        get:          ()              => get<any>('/coaching'),
+        saveTrainer:  (data: unknown) => put<any>('/coaching/trainer', data),
+        stopTraining: ()              => del<any>('/coaching/trainer'),
+        people:       (q: string)     => get<any[]>(`/coaching/people?q=${encodeURIComponent(q)}`),
+        clients:      (today: string) => get<any>(`/coaching/clients?today=${today}`),
+        client:       (id: string, today: string) => get<any>(`/coaching/clients/${id}?today=${today}`),
+        invite:       (data: unknown) => post<any>('/coaching/clients', data),
+        updateClient: (id: string, data: unknown) => put<any>(`/coaching/clients/${id}`, data),
+        removeClient: (id: string)    => del<any>(`/coaching/clients/${id}`),
+        remind:       (id: string)    => post<any>(`/coaching/clients/${id}/remind`, {}),
+        addNote:      (id: string, text: string)   => post<any>(`/coaching/clients/${id}/notes`, { text }),
+        deleteNote:   (id: string, noteId: string) => del<any>(`/coaching/clients/${id}/notes/${noteId}`),
+        accept:       (id: string, shares: unknown) => post<any>(`/coaching/trainers/${id}/accept`, { shares }),
+        decline:      (id: string)    => post<any>(`/coaching/trainers/${id}/decline`, {}),
+        shares:       (id: string, shares: unknown) => put<any>(`/coaching/trainers/${id}/shares`, { shares }),
+        leave:        (id: string)    => del<any>(`/coaching/trainers/${id}`),
+    },
+
+    support: {
+        users: () => get<any[]>('/support/users'),
     },
 
     calendar: {
