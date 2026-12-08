@@ -164,7 +164,7 @@ function BodyCompositionChart({ trends }: { trends: any[] }) {
                     <YAxis tick={{ fontSize: 9, fill: 'var(--color-text-3)' }} domain={['auto', 'auto']} />
                     <Tooltip contentStyle={{ fontSize: 11, padding: '4px 8px', borderRadius: 8, border: '1px solid var(--color-border-light)' }}
                         labelFormatter={l => String(l).replace(/-/g, '/')}
-                        formatter={(v: any, name: string) => [`${v} kg`, name === 'lean' ? 'Lean Mass' : 'Fat Mass']} />
+                        formatter={(v: any, name: any) => [`${v} kg`, name === 'lean' ? 'Lean Mass' : 'Fat Mass']} />
                     <Area type="monotone" dataKey="lean" stackId="1" stroke="#3b82f6" fill="#3b82f620" strokeWidth={2} />
                     <Area type="monotone" dataKey="fat"  stackId="1" stroke="#ef4444" fill="#ef444420" strokeWidth={2} />
                 </AreaChart>
@@ -226,7 +226,7 @@ function WeightTrendChart({ trends }: { trends: any[] }) {
                     <YAxis tick={{ fontSize: 9, fill: 'var(--color-text-3)' }} domain={['auto', 'auto']} />
                     <Tooltip contentStyle={{ fontSize: 11, padding: '4px 8px', borderRadius: 8, border: '1px solid var(--color-border-light)' }}
                         labelFormatter={l => String(l).replace(/-/g, '/')}
-                        formatter={(v: any, name: string) => [`${v} kg`, name === 'avg' ? '7-day avg' : 'Weight']} />
+                        formatter={(v: any, name: any) => [`${v} kg`, name === 'avg' ? '7-day avg' : 'Weight']} />
                     <Line type="monotone" dataKey="weight" stroke="#0073ea40" strokeWidth={1.5} dot={{ r: 2, fill: '#0073ea', strokeWidth: 0 }} connectNulls />
                     <Line type="monotone" dataKey="avg" stroke="#0073ea" strokeWidth={2.5} dot={false} connectNulls />
                 </LineChart>
@@ -279,7 +279,7 @@ function BpZoneChart({ trends }: { trends: any[] }) {
                         <ReferenceLine y={140} stroke="#ef444440" strokeDasharray="3 2" />
                         <Tooltip contentStyle={{ fontSize: 11, padding: '4px 8px', borderRadius: 8 }}
                             labelFormatter={l => String(l).replace(/-/g, '/')}
-                            formatter={(v: any, name: string) => [`${v} mmHg`, name === 'systolic' ? 'Systolic' : 'Diastolic']} />
+                            formatter={(v: any, name: any) => [`${v} mmHg`, name === 'systolic' ? 'Systolic' : 'Diastolic']} />
                         <Line type="monotone" dataKey="systolic"  stroke="#ef4444" strokeWidth={2} dot={{ r: 2.5, fill: '#ef4444', strokeWidth: 0 }} connectNulls />
                         <Line type="monotone" dataKey="diastolic" stroke="#3b82f6" strokeWidth={2} dot={{ r: 2.5, fill: '#3b82f6', strokeWidth: 0 }} connectNulls />
                     </LineChart>
@@ -324,7 +324,7 @@ function RhrChart({ trends }: { trends: any[] }) {
                     <ReferenceLine y={60} stroke="#00c87540" strokeDasharray="4 3" />
                     <Tooltip contentStyle={{ fontSize: 11, padding: '4px 8px', borderRadius: 8 }}
                         labelFormatter={l => String(l).replace(/-/g, '/')}
-                        formatter={(v: any, name: string) => [`${v} bpm`, name === 'avg' ? '7-day avg' : 'RHR']} />
+                        formatter={(v: any, name: any) => [`${v} bpm`, name === 'avg' ? '7-day avg' : 'RHR']} />
                     <Line type="monotone" dataKey="hr"  stroke="#8b5cf640" strokeWidth={1.5} dot={{ r: 2, fill: '#8b5cf6', strokeWidth: 0 }} connectNulls />
                     <Line type="monotone" dataKey="avg" stroke="#8b5cf6" strokeWidth={2.5} dot={false} connectNulls />
                 </LineChart>

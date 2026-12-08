@@ -15,7 +15,7 @@ function MeasurementForm({ onClose, onSaved, editing }: { onClose: () => void; o
     const s = (v: number | null | undefined) => v != null ? String(v) : '';
     const [form, setForm] = useState({
         date: editing?.date ?? format(new Date(), 'yyyy-MM-dd'),
-        weight: s(editing?.weight), height: s(editing?.height),
+        weight: s(editing?.weight), height: '', // kept on the person's settings, not on a measurement
         waist: s(editing?.waist), chest: s(editing?.chest),
         hip: s(editing?.hip), neck: s(editing?.neck),
         leftArm: s(editing?.leftArm), rightArm: s(editing?.rightArm),

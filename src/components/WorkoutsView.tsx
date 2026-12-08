@@ -1318,7 +1318,7 @@ function WorkoutAnalytics({ sessions, exercises }: { sessions: WorkoutSession[];
                             <YAxis tick={{ fontSize: 10, fill: 'var(--color-text-3)' }} />
                             <Tooltip
                                 contentStyle={{ fontSize: 12, borderRadius: 10, border: '1px solid var(--color-border-light)' }}
-                                formatter={(v: any, name: string) => [v, name === 'sets' ? 'Sets' : 'Sessions']}
+                                formatter={(v: any, name: any) => [v, name === 'sets' ? 'Sets' : 'Sessions']}
                             />
                             <Bar dataKey="sessions" fill="var(--color-primary)" radius={[4,4,0,0]} name="sessions" />
                             <Bar dataKey="sets" fill="#93c5fd" radius={[4,4,0,0]} name="sets" />

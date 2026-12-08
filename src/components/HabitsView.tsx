@@ -109,8 +109,7 @@ function HabitStatsModal({ habit, onClose }: { habit: Habit; onClose: () => void
                                 return (
                                     <div key={d} style={{
                                         width: 12, height: 12, borderRadius: 3,
-                                        background: done ? 'var(--color-primary)' : 'var(--color-border)',
-                                        title: d
+                                        background: done ? 'var(--color-primary)' : 'var(--color-border)'
                                     }} title={d} />
                                 );
                             }).reverse()}
