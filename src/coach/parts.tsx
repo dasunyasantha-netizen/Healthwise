@@ -56,6 +56,9 @@ export function ago(date: string | null | undefined): string {
     return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : days < 7 ? format(d, 'EEEE') : format(d, isSameYear(d, new Date()) ? 'd MMM' : 'd MMM yyyy');
 }
 
+/** For the middle of a sentence: "today", "was due 25 Nov". Weekdays and months keep their capital. */
+export const lower = (s: string) => s.replace(/^(Today|Yesterday|Never|Due|Was|Not)/, w => w.toLowerCase());
+
 // ─── PIECES ──────────────────────────────────────────────────────────────────
 
 const FACES = ['#8C3B5E', '#2F5F8F', '#1F6E57', '#8A4B12', '#5B4A97', '#3F6621', '#9F382D', '#2A6672'];

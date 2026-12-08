@@ -10,7 +10,7 @@ import { EditClient } from './ClientForms';
 import { dayMonth, SentPlan } from './planParts';
 import { ClientSessions } from './sessionParts';
 import { PlanRows, stopPlan } from './Plans';
-import { ago, Client, first, lkr, OnTrain, SHARES } from './parts';
+import { ago, Client, first, lkr, lower, OnTrain, SHARES } from './parts';
 
 interface SetRow { id: string; weight: number | null; reps: number | null; timeSeconds: number | null; completed: boolean }
 interface Workout {
@@ -209,13 +209,13 @@ function PlanCard({ clientId, name, onPlan }: { clientId: string; name: string; 
                 <div className="p-fortnight"><div><span>Last 14 days</span><b>{done} of {due} done</b></div>
                     <div className="p-bars">{p.days.map(d => <i key={d.date} title={`${format(parseISO(d.date), 'EEEE d MMMM')}: ${d.due ? `${d.done} of ${d.due}` : 'nothing planned'}`} className={d.due ? '' : 'off'}><u style={{ height: `${d.due ? (d.done / d.due) * 100 : 0}%` }} /></i>)}</div></div>
             )}
-            {p.feelings.length > 0 && <div className="p-felt">{p.feelings.slice(0, 3).map(f => <p key={f.date + f.title} className="w-sub">Felt {f.feeling} after {f.title}, {ago(f.date)}</p>)}</div>}
+            {p.feelings.length > 0 && <div className="p-felt">{p.feelings.slice(0, 3).map(f => <p key={f.date + f.title} className="w-sub">Felt {f.feeling} after {f.title}, {lower(ago(f.date))}</p>)}</div>}
             {p.plans.length > 0 && p.hidden.length > 0 && <p className="w-sub" style={{ marginTop: 12 }}>{first(name)} doesn't share {p.hidden.join(' or ')}, so those aren't counted.</p>}
         </Card>
     );
 }
 
-export default function ClientPage({ id, onBack, onPlan, onPayments, onTrain }: { onTrain: OnTrain; id: string; onBack: () => void; onPlan: OnPlan; onPayments: () => void }) {
+export default function ClientPage({ id, onBack, onPlan, onPayments, onTrain, onChanged }: { onTrain: OnTrain; onChanged: () => void; id: string; onBack: () => void; onPlan: OnPlan; onPayments: () => void }) {
     const [d, setD] = useState<Detail | null>(null);
     const [problem, setProblem] = useState('');
     const [tab, setTab] = useState<Tab>('overview');
@@ -271,7 +271,7 @@ export default function ClientPage({ id, onBack, onPlan, onPayments, onTrain }: 
                         {d.workouts && <Workouts list={d.workouts} limit={4} />}
                     </div>
                     <div className="w-col">
-                        <ClientSessions clientId={id} name={c.name} />
+                        <ClientSessions clientId={id} name={c.name} onChanged={onChanged} />
                         <PlanCard clientId={id} name={c.name} onPlan={onPlan} />
                         <Card title="Details" side={<button className="w-link" onClick={() => setEditing(true)}>Edit</button>}>
                             <div className="w-line"><div className="w-grow w-sub" style={{ margin: 0 }}>Workouts a week</div><div className="c-strong">{c.workoutsPerWeek ?? 'Not set'}</div></div>

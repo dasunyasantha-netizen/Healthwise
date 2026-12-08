@@ -382,14 +382,14 @@ export default function MealsView({ action }: { action?: string }) {
                     {meals.length > 0 && (
                         <div className="card" style={{ marginBottom: 14 }}>
                             <div style={{ fontWeight: 700, marginBottom: 12 }}>Daily Summary</div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8 }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 'clamp(4px, 2vw, 8px)' }}>
                                 {[
                                     { label: 'Cal', value: Math.round(totals.calories), unit: 'kcal', color: '#f59e0b' },
                                     { label: 'Protein', value: Math.round(totals.protein), unit: 'g', color: '#3b82f6' },
                                     { label: 'Carbs', value: Math.round(totals.carbs), unit: 'g', color: '#8b5cf6' },
                                     { label: 'Fat', value: Math.round(totals.fat), unit: 'g', color: '#ef4444' },
                                 ].map(s => (
-                                    <div key={s.label} className="stat-box">
+                                    <div key={s.label} className="stat-box" style={{ minWidth: 0, padding: '14px clamp(5px, 2.6vw, 14px)' }}>
                                         <span className="stat-label">{s.label}</span>
                                         <span className="stat-value" style={{ fontSize: '1.125rem', color: s.color }}>{s.value}</span>
                                         <span className="stat-unit">{s.unit}</span>

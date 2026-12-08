@@ -3,12 +3,13 @@ import { Plus, Dumbbell, Search, ChevronRight, X, Play, CheckCircle2, ExternalLi
 import { format, startOfWeek, parseISO, addDays, isSameDay } from 'date-fns';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { api } from '../services/api';
-import { Exercise, WorkoutPlan, WorkoutSession } from '../types';
+import { Exercise, WorkoutPlan, WorkoutPlanExercise, WorkoutSession } from '../types';
 import { DatePicker } from './DatePicker';
 import { confirmDialog, notifyDialog } from './ConfirmDialog';
 import { startWorkout } from '../lib/startWorkout';
 import { useWide } from '../wide/useWide';
 import WorkoutsWide from '../wide/WorkoutsWide';
+import { targetText } from '../wide/HomeWide';
 
 type Tab = 'today' | 'plans' | 'library' | 'analytics';
 
@@ -198,7 +199,8 @@ function ExerciseTimer({ onSave }: { onSave: (seconds: number) => void }) {
 
 // ─── SET LOGGER ──────────────────────────────────────────────────────────────
 
-function SetLogger({ logId, sets, trackingType, exerciseName, prevSets, onNotes, onSetsChange }: {
+function SetLogger({ logId, sets, trackingType, exerciseName, prevSets, target, onNotes, onSetsChange }: {
+    target?: WorkoutPlanExercise;
     logId: string; sets: any[]; trackingType: string;
     exerciseName: string; prevSets: any[]; onNotes?: () => void;
     onSetsChange?: (sets: any[]) => void;
@@ -225,9 +227,9 @@ function SetLogger({ logId, sets, trackingType, exerciseName, prevSets, onNotes,
             const prev = prevSets[localSets.length];
             const newSet = await api.workouts.exerciseLogs.addSet(logId, {
                 setNumber: setNum,
-                weight: prev?.weight,
-                reps: prev?.reps,
-                timeSeconds: prev?.timeSeconds,
+                weight: prev?.weight ?? target?.targetWeight ?? undefined,
+                reps: prev?.reps ?? target?.targetReps ?? undefined,
+                timeSeconds: prev?.timeSeconds ?? (isTime ? target?.targetTimeSeconds : undefined) ?? undefined,
                 completed: false
             });
             setLocalSets(s => [...s, newSet]);
@@ -252,6 +254,7 @@ function SetLogger({ logId, sets, trackingType, exerciseName, prevSets, onNotes,
 
     return (
         <div>
+            {target && targetText(target) && <div style={{ fontSize: '0.8125rem', fontWeight: 600, marginBottom: 8 }}>Plan: {targetText(target)}</div>}
             {prevSets.length > 0 && (
                 <div style={{ fontSize: '0.75rem', color: 'var(--color-text-3)', marginBottom: 8, padding: '4px 8px', background: 'var(--color-surface-2)', borderRadius: 'var(--radius-md)' }}>
                     Last: {prevSets.slice(0,3).map(s => isTime ? `${s.timeSeconds}s` : `${s.weight}kg × ${s.reps}`).join(', ')}
@@ -765,7 +768,7 @@ export function WorkoutPlanBuilder({ onClose, onSaved, editing, forClients }: { 
                                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                                                     <span style={{ fontSize: '0.625rem', fontWeight: 700, color: 'var(--color-text-3)', textTransform: 'uppercase' }}>sec</span>
                                                     <input className="set-input" type="number"
-                                                        value={s.targetTimeSeconds || ''} style={{ width: 52, textAlign: 'center' }}
+                                                        value={s.targetTimeSeconds || ''} style={{ width: 60, padding: '6px 2px' }}
                                                         onChange={e => setSelected(prev => prev.map(x => x.exercise.id === s.exercise.id ? { ...x, targetTimeSeconds: parseInt(e.target.value) || 0 } : x))} />
                                                 </div>
                                             ) : (
@@ -773,13 +776,13 @@ export function WorkoutPlanBuilder({ onClose, onSaved, editing, forClients }: { 
                                                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                                                         <span style={{ fontSize: '0.625rem', fontWeight: 700, color: 'var(--color-text-3)', textTransform: 'uppercase' }}>sets</span>
                                                         <input className="set-input" type="number"
-                                                            value={s.targetSets || ''} style={{ width: 44, textAlign: 'center' }}
+                                                            value={s.targetSets || ''} style={{ width: 52, padding: '6px 2px' }}
                                                             onChange={e => setSelected(prev => prev.map(x => x.exercise.id === s.exercise.id ? { ...x, targetSets: parseInt(e.target.value) || 0 } : x))} />
                                                     </div>
                                                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                                                         <span style={{ fontSize: '0.625rem', fontWeight: 700, color: 'var(--color-text-3)', textTransform: 'uppercase' }}>reps</span>
                                                         <input className="set-input" type="number"
-                                                            value={s.targetReps || ''} style={{ width: 44, textAlign: 'center' }}
+                                                            value={s.targetReps || ''} style={{ width: 52, padding: '6px 2px' }}
                                                             onChange={e => setSelected(prev => prev.map(x => x.exercise.id === s.exercise.id ? { ...x, targetReps: parseInt(e.target.value) || 0 } : x))} />
                                                     </div>
                                                 </>
@@ -1883,6 +1886,7 @@ export default function WorkoutsView({ action }: { action?: string }) {
                                         trackingType={log.exercise.trackingType}
                                         exerciseName={log.exercise.name}
                                         prevSets={prevSetsMap[log.exerciseId] || []}
+                                        target={(plans.find(p => p.id === activeSession.workoutPlanId)?.exercises ?? activeSession.workoutPlan?.exercises)?.find(e => e.exerciseId === log.exerciseId)}
                                         onNotes={() => setNotesModal({ exerciseId: (log.exercise?.id || log.exerciseId) as string, exerciseName: log.exercise.name })}
                                         onSetsChange={sets => updateActiveLogSets(log.id, sets)}
                                     />

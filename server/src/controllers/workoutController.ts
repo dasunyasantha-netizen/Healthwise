@@ -178,7 +178,7 @@ export const getWorkoutSessionByDate = async (req: AuthRequest, res: Response) =
     const sessions = await prisma.workoutSession.findMany({
         where: { userId, date: req.params.date },
         include: {
-            workoutPlan: true, ...WITH_TRAINER,
+            workoutPlan: { include: { exercises: { include: { exercise: true } } } }, ...WITH_TRAINER,
             exerciseLogs: { include: { exercise: true, sets: { orderBy: { setNumber: 'asc' } } } }
         }
     });

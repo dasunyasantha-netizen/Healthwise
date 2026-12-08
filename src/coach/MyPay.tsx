@@ -5,7 +5,7 @@ import { api } from '../services/api';
 import { confirmDialog, notifyDialog } from '../components/ConfirmDialog';
 import { Card, Empty, iso, PageHead, Seg } from '../wide/ui';
 import { User } from '../types';
-import { ago, Due, first, lkr, Problem } from './parts';
+import { ago, Due, first, lkr, lower, Problem } from './parts';
 import { BankDetails, dueText, METHOD, Method, Month, monthName, NoPayee, Payee, Payment, PicturePicker, QrDetails, Receipt, shortDay, statusOf } from './payParts';
 
 interface Mine { id: string; trainerName: string; active: boolean; fee: number | null; months: Month[]; payee: Payee | null }
@@ -62,7 +62,7 @@ function PayCard({ t, m, today, onDone, onMonth }: { t: Mine; m: Month; today: s
             {method !== 'cash' && <PicturePicker value={slip} onChange={setSlip} title="Add your payment slip" sub="A screenshot is fine" />}
             <Problem text={problem} />
             <p className="w-sub" style={{ textAlign: 'center' }}>{method === 'cash' ? 'HealthWise never handles the money.' : `The money goes straight to ${name}'s bank.`}</p>
-            <div className="p-bar"><button className="w-btn primary grow" disabled={busy || paying < 1 || paying > m.open} onClick={send}><Check size={17} /> {busy ? 'Sending…' : paying > m.open ? `Only ${lkr(m.open)} is left` : "I've paid"}</button></div>
+            <div className="p-bar f-paid"><button className="w-btn primary grow" disabled={busy || paying < 1 || paying > m.open} onClick={send}><Check size={17} /> {busy ? 'Sending…' : paying > m.open ? `Only ${lkr(m.open)} is left` : "I've paid"}</button></div>
         </div>
     );
 }
@@ -108,7 +108,7 @@ export default function MyPayPage({ user, onBack, onChanged }: { user: User; onB
                                 <div key={x.id} className="f-hist">
                                     <div className="f-total"><span className="c-strong">{format(parseISO(`${x.month}-01`), 'MMMM yyyy')}</span><span className={`w-chip ${s.tone}`}>{s.label === 'To check' ? 'Being checked' : s.label}</span></div>
                                     {x.payments.map(p => (
-                                        <div key={p.id} className="w-line"><div className="w-grow"><div className="c-strong">{lkr(p.amount)}</div><div className="w-sub">{METHOD[p.method]}, {p.status === 'sent' ? `sent ${ago(p.at).toLowerCase()}` : shortDay(p.paidOn)}{p.status === 'refused' && '. Not received'}</div></div>
+                                        <div key={p.id} className="w-line"><div className="w-grow"><div className="c-strong">{lkr(p.amount)}</div><div className="w-sub">{METHOD[p.method]}, {p.status === 'sent' ? `sent ${lower(ago(p.at))}` : shortDay(p.paidOn)}{p.status === 'refused' && '. Not received'}</div></div>
                                             {p.status === 'received' && <button className="w-btn" onClick={() => setReceipt({ p, month: x.month })}>Receipt</button>}
                                             {p.status === 'sent' && <button className="w-btn" onClick={() => withdraw(p)}>Take back</button>}</div>
                                     ))}

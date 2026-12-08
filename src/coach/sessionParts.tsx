@@ -261,14 +261,15 @@ export function HoursCard({ settings, onEdit }: { settings: BookingSettings; onE
 
 // ─── ONE CLIENT'S SESSIONS ───────────────────────────────────────────────────
 
-export function ClientSessions({ clientId, name }: { clientId: string; name: string }) {
+export function ClientSessions({ clientId, name, onChanged }: { clientId: string; name: string; onChanged: () => void }) {
     const { data, load } = useSessions(iso(new Date()), 42);
     const [sheet, setSheet] = useState<SheetStart | null>(null);
     if (!data) return null;
+    const done = () => { setSheet(null); load(); onChanged(); };
     const list = data.sessions.filter(s => s.clientId === clientId && s.status === 'booked' && `${s.date} ${endOf(s)}` > `${data.now.date} ${data.now.time}`);
     return (
         <>
-            <Requests list={data.waiting.filter(s => s.clientId === clientId)} onDone={load} onOffer={session => setSheet({ session })} />
+            <Requests list={data.waiting.filter(s => s.clientId === clientId)} onDone={done} onOffer={session => setSheet({ session })} />
             <Card title="Sessions" sub={list.length ? undefined : 'None booked'}>
                 {list.slice(0, 4).map(s => (
                     <button key={s.id} className="w-line c-line" onClick={() => setSheet({ session: s })}><span className="w-grow"><span className="c-strong">{at(s)}</span><span className="w-sub" style={{ display: 'block' }}>{[`${s.minutes} min`, s.place, s.weekly && 'weekly'].filter(Boolean).join(', ')}</span></span></button>
@@ -276,7 +277,7 @@ export function ClientSessions({ clientId, name }: { clientId: string; name: str
                 {list.length > 4 && <p className="w-sub" style={{ paddingTop: 8 }}>And {list.length - 4} more in the next six weeks</p>}
                 <button className="w-btn" style={{ width: '100%', marginTop: list.length ? 12 : 0 }} onClick={() => setSheet({ clientId })}><CalendarPlus size={16} /> Book a session</button>
             </Card>
-            {sheet && <SessionSheet start={sheet} clients={[{ id: clientId, name }]} settings={data.settings} now={data.now} onClose={() => setSheet(null)} onDone={() => { setSheet(null); load(); }} />}
+            {sheet && <SessionSheet start={sheet} clients={[{ id: clientId, name }]} settings={data.settings} now={data.now} onClose={() => setSheet(null)} onDone={done} />}
         </>
     );
 }

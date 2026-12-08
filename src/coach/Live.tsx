@@ -4,7 +4,7 @@ import { api } from '../services/api';
 import { confirmDialog, notifyDialog } from '../components/ConfirmDialog';
 import { Card, Empty, HUE, plural, Ring, Seg, Tile, Video } from '../wide/ui';
 import { Exercise } from '../types';
-import { ago, first, LiveNow, Problem, Sheet } from './parts';
+import { ago, first, LiveNow, Problem, Sheet, lower } from './parts';
 
 interface LiveSet { id: string; setNumber: number; weight: number | null; reps: number | null; timeSeconds: number | null }
 interface LiveExercise {
@@ -186,7 +186,7 @@ function ExerciseCard({ e, next, clientName, now, onSave, onRemove, onNext, onEn
                 })}
                 {e.sets.length > 0 && <p className="w-sub" style={{ marginTop: 10 }}>Tap a set to change it.</p>}
             </Card>
-            {e.last?.note && <p className="c-price l-was">Note from {ago(e.last.date).toLowerCase()}: {e.last.note}</p>}
+            {e.last?.note && <p className="c-price l-was">Note from {lower(ago(e.last.date))}: {e.last.note}</p>}
             <span className="c-sr" role="status">{e.sets.length ? `${plural(e.sets.length, 'set')} saved for ${first(clientName)}` : ''}</span>
         </>
     );

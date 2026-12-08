@@ -33,7 +33,7 @@ export function statusOf(m: Month, today: string): { label: string; tone: string
     if (!m.left) return { label: 'Paid', tone: 'ok' };
     if (m.sent) return { label: 'To check', tone: 'warn' };
     if (m.dueDate < today) return { label: 'Overdue', tone: 'red' };
-    return { label: m.received ? 'Part paid' : 'Not due yet', tone: '' };
+    return { label: m.received ? 'Part paid' : m.dueDate === today ? 'Unpaid' : 'Not due yet', tone: '' };
 }
 
 // ─── PICTURES ────────────────────────────────────────────────────────────────

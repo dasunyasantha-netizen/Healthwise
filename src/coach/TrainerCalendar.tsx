@@ -93,7 +93,6 @@ export default function TrainerCalendar({ onTrain, onOpenClient, onChanged, onAd
     const [sheet, setSheet] = useState<SheetStart | null>(null);
     const [request, setRequest] = useState<Session | null>(null);
     const [hours, setHours] = useState(false);
-    useEffect(() => { if (data) onChanged(); }, [data?.waiting.length]);
 
     const done = () => { setSheet(null); setRequest(null); load(); };
     const open = (s: Session) => (s.status === 'booked' ? setSheet({ session: s }) : setRequest(data?.waiting.find(w => w.id === s.id) ?? s));
@@ -109,6 +108,7 @@ export default function TrainerCalendar({ onTrain, onOpenClient, onChanged, onAd
     const week = `${format(monday, isSameMonth(monday, end) ? 'd' : 'd MMMM')} to ${format(end, 'd MMMM')}`;
     const inWeek = data?.sessions.filter(s => days.includes(s.date)) ?? [];
     const asked = data?.waiting.filter(s => s.status === 'requested').length ?? 0;
+    useEffect(() => { if (data) onChanged(); }, [!data, asked]);     // the badge in the menu
     const sub = data ? `${plural(inWeek.filter(s => s.status === 'booked').length, 'session')} booked${wide ? '' : ' this week'}${asked ? `, ${plural(asked, 'request')} waiting` : ''}` : ' ';
     const chosen = inWeek.filter(s => s.date === date);
     const noClients = !!data && !data.clients.length;
@@ -125,7 +125,7 @@ export default function TrainerCalendar({ onTrain, onOpenClient, onChanged, onAd
             {!data && !problem && <div className="loading-full" style={{ minHeight: 240 }}><div className="spinner" /></div>}
             {problem && <Card><Empty icon={TriangleAlert} title="Couldn't load your calendar" text={problem}><button className="w-btn" onClick={load}>Try again</button></Empty></Card>}
             {data && !problem && (
-                <div className="w-grid c-today">
+                <div className="w-grid c-today s-grid">
                     <div className="w-col">
                         {!wide && <Requests list={data.waiting} onDone={done} onOffer={offer} />}
                         {noClients && <Card><Empty icon={CalendarDays} title="No clients yet" text="Add a client and book your first session together."><button className="w-btn primary" onClick={onAddClient}>Add a client</button></Empty></Card>}

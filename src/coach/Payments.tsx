@@ -4,7 +4,7 @@ import { Banknote, Check, ChevronLeft, ChevronRight, Clock, FileSearch, HandCoin
 import { api } from '../services/api';
 import { confirmDialog, notifyDialog } from '../components/ConfirmDialog';
 import { Card, Empty, iso, PageHead, plural, Seg, Stat } from '../wide/ui';
-import { ago, Face, Field, first, lkr, Problem, Sheet } from './parts';
+import { ago, Face, Field, first, lkr, lower, Problem, Sheet } from './parts';
 import { BankDetails, canReceive, dueText, inStoreApp, METHOD, Method, Month, monthName, Payee, PayeeSheet, Payment, PicturePicker, QrDetails, Receipt, shortDay, Slip, statusOf } from './payParts';
 
 type Row = Month & { clientId: string; clientName: string; active: boolean };
@@ -16,7 +16,7 @@ const oops = (e: any) => notifyDialog({ title: "Couldn't do that", message: e.me
 
 function details(r: Row, today: string, month: string): string {
     const last = [...r.payments].reverse().find(p => p.status === (r.sent ? 'sent' : 'received'));
-    const text = !r.amount ? '' : r.sent && last ? `Sent ${ago(last.at).toLowerCase()}` : !r.left && last ? `${METHOD[last.method]}, ${shortDay(last.paidOn)}` : r.received ? `${lkr(r.left)} left. ${dueText(r.dueDate, today)}` : dueText(r.dueDate, today);
+    const text = !r.amount ? '' : r.sent && last ? `Sent ${lower(ago(last.at))}` : !r.left && last ? `${METHOD[last.method]}, ${shortDay(last.paidOn)}` : r.received ? `${lkr(r.left)} left. ${dueText(r.dueDate, today)}` : dueText(r.dueDate, today);
     return [r.month !== month && monthName(r.month), text, !r.active && 'No longer a client'].filter(Boolean).join('. ');
 }
 
@@ -37,7 +37,7 @@ function CheckCard({ list, at, onAt, onDone }: { list: { row: Row; p: Payment }[
         <Card className="f-check" title={p.hasSlip ? 'Check this slip' : 'Did you get this?'} sub={list.length > 1 ? `${at + 1} of ${list.length}` : undefined}
             side={list.length > 1 && <span className="f-steps"><button className="w-iconbtn" aria-label="Previous" disabled={!at} onClick={() => onAt(at - 1)}><ChevronLeft size={18} /></button><button className="w-iconbtn" aria-label="Next" disabled={at === list.length - 1} onClick={() => onAt(at + 1)}><ChevronRight size={18} /></button></span>}>
             <div className="c-who" style={{ marginBottom: 14 }}><Face name={row.clientName} size={44} /><div className="w-grow"><div className="c-strong">{row.clientName}</div>
-                <div className="w-sub">{lkr(p.amount)} for {monthName(row.month)}, {p.method === 'cash' ? 'in cash' : `by ${p.method === 'qr' ? 'LankaQR' : 'bank transfer'}`}, {ago(p.at).toLowerCase()}</div></div></div>
+                <div className="w-sub">{lkr(p.amount)} for {monthName(row.month)}, {p.method === 'cash' ? 'in cash' : `by ${p.method === 'qr' ? 'LankaQR' : 'bank transfer'}`}, {lower(ago(p.at))}</div></div></div>
             {p.hasSlip ? <Slip id={p.id} load={api.coaching.slip} /> : p.method !== 'cash' && <p className="w-text">No slip added. Look for it in your bank app.</p>}
             <div className="w-row-actions" style={{ marginTop: 14 }}>
                 <button className="w-btn primary grow" disabled={busy} onClick={() => answer(true)}><Check size={16} /> Received</button>
@@ -67,7 +67,7 @@ function MarkSheet({ row, rows, today, onPick, onClose, onDone }: { row: Row | n
             {!rows.length && <Empty icon={Check} title="Everyone has paid" text="There is nothing left to mark." />}
             {rows.map(r => (
                 <button type="button" key={r.id} className="w-pick" onClick={() => onPick(r)}><Face name={r.clientName} size={40} />
-                    <span className="w-grow"><span className="c-strong">{r.clientName}</span><span className="w-sub" style={{ display: 'block' }}>{monthName(r.month)}, {dueText(r.dueDate, today).toLowerCase()}</span></span><b className="f-num">{lkr(r.left)}</b></button>
+                    <span className="w-grow"><span className="c-strong">{r.clientName}</span><span className="w-sub" style={{ display: 'block' }}>{monthName(r.month)}, {lower(dueText(r.dueDate, today))}</span></span><b className="f-num">{lkr(r.left)}</b></button>
             ))}
         </Sheet>
     );
@@ -78,7 +78,7 @@ function MarkSheet({ row, rows, today, onPick, onClose, onDone }: { row: Row | n
     };
     return (
         <Sheet title="Mark as paid" onClose={onClose} onSubmit={save} foot={<button className="w-btn primary grow" disabled={busy || (part && !amount)}><Check size={16} /> {busy ? 'Saving…' : 'Mark as paid'}</button>}>
-            <div className="c-who"><Face name={row.clientName} size={44} /><div className="w-grow"><div className="c-strong">{row.clientName}</div><div className="w-sub">{monthName(row.month)}, {dueText(row.dueDate, today).toLowerCase()}</div></div>
+            <div className="c-who"><Face name={row.clientName} size={44} /><div className="w-grow"><div className="c-strong">{row.clientName}</div><div className="w-sub">{monthName(row.month)}, {lower(dueText(row.dueDate, today))}</div></div>
                 {rows.length > 1 && <button type="button" className="w-link" onClick={() => { setPart(false); setAmount(''); setProblem(''); onPick(null); }}>Change</button>}</div>
             <div className="f-amount">{lkr(part ? Number(amount) || 0 : row.left)}</div>
             <Seg className="f-seg" label="Amount" value={part ? 'part' : 'full'} onChange={v => setPart(v === 'part')} options={[{ id: 'full', label: 'Full amount' }, { id: 'part', label: 'Part payment' }]} />

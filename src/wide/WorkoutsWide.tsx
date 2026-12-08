@@ -218,7 +218,7 @@ export default function WorkoutsWide(p: Props) {
     const sets = session?.exerciseLogs.flatMap(l => l.sets ?? []) ?? [];
     const setsDone = sets.filter(s => s.completed).length;
     const kg = session ? Math.round(tonnage(session)) : 0;
-    const targets = new Map((plans.find(x => x.id === session?.workoutPlanId)?.exercises ?? []).map(e => [e.exerciseId, e]));
+    const targets = new Map((plans.find(x => x.id === session?.workoutPlanId)?.exercises ?? session?.workoutPlan?.exercises ?? []).map(e => [e.exerciseId, e]));
 
     const openLog = session?.exerciseLogs.find(l => l.id === (live ? p.openLogId : openId)) ?? null;
     const exercise = session ? (openLog ?? session.exerciseLogs[0])?.exercise

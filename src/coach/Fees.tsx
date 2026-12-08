@@ -4,7 +4,7 @@ import { ArrowLeft, Banknote, Check, FileSearch, QrCode, TriangleAlert, Users } 
 import { api } from '../services/api';
 import { notifyDialog } from '../components/ConfirmDialog';
 import { Card, Empty, PageHead, plural, Stat } from '../wide/ui';
-import { ago, Face, Field, lkr, Sheet } from './parts';
+import { ago, Face, Field, lkr, lower, Sheet } from './parts';
 import { Payee, PayeeSheet, shortDay, Slip } from './payParts';
 
 interface Bill { id: string; trainerName: string; from: string; clients: number; amount: number; paidAt: string | null }
@@ -44,7 +44,7 @@ export default function FeesPage({ onBack }: { onBack: () => void }) {
                     <div className="w-grid c-client">
                         <div className="w-col">
                             {data.toCheck.map(x => (
-                                <Card key={x.slipId} title={x.trainerName} sub={`${lkr(x.amount)} for ${plural(x.months.length, 'month')}, sent ${ago(x.sentAt).toLowerCase()}`}>
+                                <Card key={x.slipId} title={x.trainerName} sub={`${lkr(x.amount)} for ${plural(x.months.length, 'month')}, sent ${lower(ago(x.sentAt))}`}>
                                     <Slip id={x.slipId} load={api.support.feeSlip} />
                                     <div className="w-row-actions" style={{ marginTop: 14 }}><button className="w-btn primary grow" disabled={busy} onClick={() => answer(x, true)}><Check size={16} /> Received</button><button className="w-btn" disabled={busy} onClick={() => setRefusing(x)}>Not received</button></div>
                                 </Card>

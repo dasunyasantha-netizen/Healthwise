@@ -232,7 +232,7 @@ export default function App() {
                 onOpen={id => { setOpenId(id); handleViewChange('coach-client'); }} onPage={handleViewChange} onChanged={loadCoaching} onPlan={clientId => openPlans({ clientId })} />}
             {view === 'coach-plans' && <Plans start={planStart} onStarted={() => setPlanStart(null)} />}
             {view === 'coach-videos' && <Videos />}
-            {view === 'coach-client' && <ClientPage id={openId} onBack={() => handleViewChange('coach-clients')} onPlan={openPlans} onPayments={() => handleViewChange('coach-payments')} onTrain={train} />}
+            {view === 'coach-client' && <ClientPage id={openId} onBack={() => handleViewChange('coach-clients')} onPlan={openPlans} onPayments={() => handleViewChange('coach-payments')} onTrain={train} onChanged={loadCoaching} />}
             {view === 'dashboard'    && <Dashboard data={dashboard} loading={dashLoading} userName={user.name} onRefresh={loadDashboard} onNavigate={handleViewChange} />}
             {view === 'workouts'     && <WorkoutsView action={action} />}
             {view === 'meals'        && <MealsView action={action} />}

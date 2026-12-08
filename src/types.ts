@@ -74,7 +74,7 @@ export interface WorkoutSession {
     id: string;
     userId: string;
     workoutPlanId?: string;
-    workoutPlan?: { name: string };
+    workoutPlan?: { name: string; exercises?: WorkoutPlanExercise[] };
     trainerLink?: { trainer: { name: string } } | null;   // logged by their trainer
     date: string;
     startedAt: string;
