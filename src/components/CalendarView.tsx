@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, X, Dumbbell, UtensilsCrossed, Timer, Flame, Ruler, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, CalendarCheck, Dumbbell, UtensilsCrossed, Timer, Flame, Ruler, CheckCircle2 } from 'lucide-react';
 import { format, startOfMonth, getDaysInMonth, getDay, subMonths, addMonths, parseISO } from 'date-fns';
 import { api } from '../services/api';
 import { useWide } from '../wide/useWide';
-import CalendarWide from '../wide/CalendarWide';
+import CalendarWide, { PlannedBoxes } from '../wide/CalendarWide';
+import type { MyTrainer } from '../coach/parts';
+import { BookStart, SessionsPanel, useMySessions } from '../coach/MySessions';
 
 const DOT_COLORS: Record<string, { color: string; Icon: React.ElementType }> = {
+    hasSession:     { color: '#12614D', Icon: CalendarCheck },
     hasWorkout:     { color: '#0073ea', Icon: Dumbbell },
     hasMeal:        { color: '#f59e0b', Icon: UtensilsCrossed },
     hasFasting:     { color: '#579bfc', Icon: Timer },
@@ -41,6 +44,8 @@ function DayDetailModal({ date, onClose }: { date: string; onClose: () => void }
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <PlannedBoxes day={data} />
+
                     {/* Workouts */}
                     {data.workoutSessions?.length > 0 && (
                         <div>
@@ -134,7 +139,7 @@ function DayDetailModal({ date, onClose }: { date: string; onClose: () => void }
                         </div>
                     )}
 
-                    {!data.workoutSessions?.length && !data.mealLogs?.length && !data.habitCompletions?.length && !data.measurements?.length && (
+                    {!data.sessions?.length && !data.planned?.length && !data.workoutSessions?.length && !data.mealLogs?.length && !data.habitCompletions?.length && !data.measurements?.length && (
                         <div className="empty-state" style={{ padding: '20px 0' }}>
                             <p>No activity recorded on this day.</p>
                         </div>
@@ -145,11 +150,14 @@ function DayDetailModal({ date, onClose }: { date: string; onClose: () => void }
     );
 }
 
-export default function CalendarView() {
-    return useWide() ? <CalendarWide /> : <PhoneCalendar />;
+export interface CalendarProps { trainers: MyTrainer[]; onBook: (start: BookStart) => void }
+
+export default function CalendarView(props: CalendarProps) {
+    return useWide() ? <CalendarWide {...props} /> : <PhoneCalendar {...props} />;
 }
 
-function PhoneCalendar() {
+function PhoneCalendar({ trainers, onBook }: CalendarProps) {
+    const { list, load } = useMySessions(trainers.length > 0);
     const [currentDate, setCurrentDate] = useState(new Date());
     const [calData, setCalData] = useState<Record<string, any>>({});
     const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -164,12 +172,14 @@ function PhoneCalendar() {
         api.calendar.month(year, month)
             .then(r => setCalData(r.days || {}))
             .catch(() => {});
-    }, [year, month]);
+    }, [year, month, list]);
 
     const DOW_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
     return (
         <div className="page">
+            <SessionsPanel list={list} trainers={trainers} onBook={onBook} onDone={load} />
+
             {/* Month nav */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
                 <button className="btn btn-ghost btn-icon" onClick={() => setCurrentDate(d => subMonths(d, 1))}>

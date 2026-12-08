@@ -14,7 +14,7 @@ import AuthScreen from './components/AuthScreen';
 import { signOut, watchSharedSignOut } from './services/sharedAuth';
 import { captureLaunchSource, type LaunchSource } from './services/launchSource';
 import { useWide } from './wide/useWide';
-import Sidebar from './wide/Sidebar';
+import Sidebar, { modes } from './wide/Sidebar';
 import { Seg } from './wide/ui';
 import { COACH_TABS } from './components/BottomNav';
 import { claims } from './services/supportAccess';
@@ -25,6 +25,8 @@ import Plans from './coach/Plans';
 import Videos from './coach/Videos';
 import MyPlanPage, { TodayPlan } from './coach/MyPlan';
 import type { Task } from './coach/planParts';
+import TrainerCalendar from './coach/TrainerCalendar';
+import BookPage, { BookStart, HomeSessions } from './coach/MySessions';
 import You, { Invitation, InviteBanner } from './coach/You';
 import SupportPage, { SupportFrame } from './coach/Support';
 
@@ -47,9 +49,10 @@ export default function App() {
     const [openId, setOpenId] = useState('');   // the client or invitation on screen
     const [planStart, setPlanStart] = useState<{ clientId?: string; planId?: string } | null>(null);   // what Plans opens with
     const [task, setTask] = useState<Task | null>(null);   // the part of my plan to open
+    const [booking, setBooking] = useState<BookStart & { from: ViewMode }>({ from: 'dashboard' });   // the session request being made
     const [arrival] = useState(() => new URLSearchParams(window.location.search).get('open'));   // from a notification
 
-    const ivory = wide || area === 'clients' || ['you', 'invite', 'support', 'plan'].includes(view);
+    const ivory = wide || area === 'clients' || ['you', 'invite', 'support', 'plan', 'book'].includes(view);
     useLayoutEffect(() => { document.documentElement.classList.toggle('ivory', ivory); }, [ivory]);
 
     const loadCoaching = useCallback(() => api.coaching.get().then((c: Coaching) => { setCoaching(c); return c; }).catch(() => null), []);
@@ -67,7 +70,8 @@ export default function App() {
             const invite = c.trainers.find(t => t.status === 'invited');
             if (arrival) window.history.replaceState({}, '', window.location.pathname);
             if (arrival === 'invite' && invite) { setOpenId(invite.id); setView('invite'); }
-            else if (arrival === 'plan') setView('plan');
+            else if (arrival === 'plan' || arrival === 'calendar') setView(arrival);
+            else if (arrival === 'requests' && c.trainer?.active) { goArea('clients'); setView('coach-calendar'); }
             else if (c.trainer?.active && (arrival === 'clients' || (!arrival && localStorage.getItem(AREA_KEY) === 'clients'))) goArea('clients');
         });
     }, [token]);
@@ -162,7 +166,7 @@ export default function App() {
     const handleViewChange = (v: ViewMode, next?: string) => {
         setAction(next);
         setView(v);
-        if (wide || v === 'you' || v === 'invite' || v === 'support' || v === 'plan' || v.startsWith('coach')) window.scrollTo(0, 0);
+        if (wide || v === 'you' || v === 'invite' || v === 'support' || v === 'plan' || v === 'book' || v.startsWith('coach')) window.scrollTo(0, 0);
     };
 
     if (loading) {
@@ -186,6 +190,8 @@ export default function App() {
     const invites = coaching?.trainers.filter(t => t.status === 'invited') ?? [];
     const invite = invites.find(t => t.id === openId);
     const trainer = coaching?.trainer?.active ? coaching.trainer : null;
+    const myTrainers = coaching?.trainers.filter(t => t.status === 'active') ?? [];
+    const openBook = (start: BookStart) => { setBooking({ ...start, from: view }); handleViewChange('book'); };
     const openInvite = (id: string) => { setOpenId(id); handleViewChange('invite'); };
     const openPlans = (start: { clientId?: string; planId?: string }) => { setPlanStart(start); handleViewChange('coach-plans'); };
     const reloadCoaching = () => loadCoaching().then(c => { if (c && !c.trainer?.active && area === 'clients') { setAreaState('health'); localStorage.setItem(AREA_KEY, 'health'); } });
@@ -194,13 +200,16 @@ export default function App() {
         <>
             {view === 'dashboard' && invites.length > 0 && <div className="c-invites"><InviteBanner invites={invites} onOpen={openInvite} /></div>}
             {view === 'dashboard' && coaching?.trainers.some(t => t.status === 'active') && <TodayPlan onOpen={t => { setTask(t ?? null); handleViewChange('plan'); }} />}
+            {view === 'dashboard' && <HomeSessions trainers={myTrainers} onBook={openBook} onCalendar={() => handleViewChange('calendar')} />}
+            {view === 'book' && coaching && <BookPage trainers={myTrainers} start={booking} onBack={() => handleViewChange(booking.from)} onDone={() => handleViewChange('calendar')} />}
+            {view === 'coach-calendar' && <TrainerCalendar onChanged={loadCoaching} onAddClient={() => handleViewChange('coach-clients')} onOpenClient={id => { setOpenId(id); handleViewChange('coach-client'); }} />}
             {view === 'plan' && <MyPlanPage open={task} onBack={() => { setTask(null); handleViewChange('dashboard'); }} onStarted={() => { setTask(null); handleViewChange('workouts'); }} />}
-            {(view === 'you' || (view === 'invite' && !invite)) && <You user={user} coaching={coaching} superuser={!!claims()?.superuser} onReload={reloadCoaching} onInvite={openInvite}
+            {(view === 'you' || (view === 'invite' && !invite)) && <You user={user} coaching={coaching} superuser={!!claims()?.superuser} onReload={reloadCoaching} onInvite={openInvite} onBook={openBook}
                 onClients={() => goArea('clients')} onSupport={() => handleViewChange('support')} onLogout={logout} />}
             {view === 'invite' && invite && <Invitation invite={invite} onBack={() => handleViewChange('you')} onDone={() => { handleViewChange('you'); loadCoaching(); }} />}
             {view === 'support' && <SupportPage onBack={() => handleViewChange('you')} />}
             {(view === 'coach-today' || view === 'coach-clients') && <Clients key={view} page={view === 'coach-today' ? 'today' : 'clients'} trainerName={trainer?.name ?? user.name}
-                onOpen={id => { setOpenId(id); handleViewChange('coach-client'); }} onPage={() => handleViewChange('coach-clients')} onPlan={clientId => openPlans({ clientId })} />}
+                onOpen={id => { setOpenId(id); handleViewChange('coach-client'); }} onPage={handleViewChange} onChanged={loadCoaching} onPlan={clientId => openPlans({ clientId })} />}
             {view === 'coach-plans' && <Plans start={planStart} onStarted={() => setPlanStart(null)} />}
             {view === 'coach-videos' && <Videos />}
             {view === 'coach-client' && <ClientPage id={openId} onBack={() => handleViewChange('coach-clients')} onPlan={openPlans} />}
@@ -209,7 +218,7 @@ export default function App() {
             {view === 'meals'        && <MealsView action={action} />}
             {view === 'habits'       && <HabitsView action={action} />}
             {view === 'measurements' && <MeasurementsView action={action} />}
-            {view === 'calendar'     && <CalendarView />}
+            {view === 'calendar'     && <CalendarView trainers={myTrainers} onBook={openBook} />}
         </>
     );
 
@@ -217,11 +226,11 @@ export default function App() {
     return (
         <SupportFrame>
         <div style={wide ? undefined : { minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
-            {wide ? <Sidebar user={user} current={view} area={area} trainer={!!trainer} news={invites.length > 0} onArea={goArea} onChange={v => handleViewChange(v)} onLogout={logout} />
+            {wide ? <Sidebar user={user} current={view} area={area} trainer={!!trainer} news={invites.length > 0} requests={trainer ? coaching!.requests : 0} onArea={goArea} onChange={v => handleViewChange(v)} onLogout={logout} />
                 : <Header user={user} onLogout={logout} onYou={() => handleViewChange('you')} news={invites.length > 0} launchSource={launchSource} />}
-            {!wide && trainer && <div className="c-mode-bar"><Seg className="c-mode" label="My health or my clients" value={area} onChange={goArea} options={[{ id: 'health', label: 'My health' }, { id: 'clients', label: 'My clients' }]} /></div>}
+            {!wide && trainer && <div className="c-mode-bar"><Seg className="c-mode" label="My health or my clients" value={area} onChange={goArea} options={modes(coaching!.requests)} /></div>}
             <main className={wide ? 'w-main' : undefined} style={wide ? undefined : { flex: 1 }}>{screen}</main>
-            {!wide && <BottomNav tabs={area === 'clients' ? COACH_TABS : undefined} current={view === 'coach-client' ? 'coach-clients' : view} onChange={v => handleViewChange(v)} />}
+            {!wide && <BottomNav tabs={area === 'clients' ? COACH_TABS : undefined} requests={coaching?.requests} current={view === 'coach-client' ? 'coach-clients' : view === 'book' ? 'calendar' : view} onChange={v => handleViewChange(v)} />}
         </div>
         <VersionBanner />
         </SupportFrame>

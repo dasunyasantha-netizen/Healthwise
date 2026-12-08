@@ -8,6 +8,7 @@ import { Change } from '../wide/HomeWide';
 import { remind } from './Clients';
 import { EditClient } from './ClientForms';
 import { dayMonth, SentPlan } from './planParts';
+import { ClientSessions } from './sessionParts';
 import { PlanRows, stopPlan } from './Plans';
 import { ago, Client, first, lkr, SHARES } from './parts';
 
@@ -239,7 +240,7 @@ export default function ClientPage({ id, onBack, onPlan }: { id: string; onBack:
     const nothing = !SHARES.some(s => c.shares[s.key]);
 
     const remove = async () => {
-        if (!await confirmDialog({ title: `Stop training ${first(c.name)}?`, message: "You won't see their records any more. You can invite them again later.", confirmLabel: 'Stop training', tone: 'danger', icon: <UserMinus size={22} /> })) return;
+        if (!await confirmDialog({ title: `Stop training ${first(c.name)}?`, message: "You won't see their records any more, and coming sessions are cancelled. You can invite them again later.", confirmLabel: 'Stop training', tone: 'danger', icon: <UserMinus size={22} /> })) return;
         try { await api.coaching.removeClient(c.id); onBack(); } catch (e: any) { notifyDialog({ title: "Couldn't do that", message: e.message }); }
     };
 
@@ -269,6 +270,7 @@ export default function ClientPage({ id, onBack, onPlan }: { id: string; onBack:
                         {d.workouts && <Workouts list={d.workouts} limit={4} />}
                     </div>
                     <div className="w-col">
+                        <ClientSessions clientId={id} name={c.name} />
                         <PlanCard clientId={id} name={c.name} onPlan={onPlan} />
                         <Card title="Details" side={<button className="w-link" onClick={() => setEditing(true)}>Edit</button>}>
                             <div className="w-line"><div className="w-grow w-sub" style={{ margin: 0 }}>Workouts a week</div><div className="c-strong">{c.workoutsPerWeek ?? 'Not set'}</div></div>

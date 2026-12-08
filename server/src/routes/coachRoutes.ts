@@ -2,6 +2,7 @@ import { NextFunction, Request, Response, Router } from 'express';
 import { authenticateToken } from '../middleware/authMiddleware';
 import * as coach from '../controllers/coachController';
 import * as plan from '../controllers/planController';
+import * as session from '../controllers/sessionController';
 
 const router = Router();
 
@@ -19,7 +20,7 @@ router.get('/', run(coach.getCoaching));
 // Trainer
 router.put('/trainer', run(coach.saveTrainer));
 router.delete('/trainer', run(coach.stopTraining));
-router.use(['/people', '/clients', '/library', '/videos', '/meal-plans', '/plans'], run(coach.requireTrainer));
+router.use(['/people', '/clients', '/library', '/videos', '/meal-plans', '/plans', '/sessions'], run(coach.requireTrainer));
 router.get('/people', run(coach.searchPeople));
 router.get('/clients', run(coach.listClients));
 router.post('/clients', run(coach.inviteClient));
@@ -40,8 +41,21 @@ router.delete('/meal-plans/:id', run(plan.deleteMealPlan));
 router.post('/plans', run(plan.sendPlan));
 router.put('/plans/:id', run(plan.updatePlan));
 router.delete('/plans/:id', run(plan.stopPlan));
+router.get('/sessions', run(session.listSessions));
+router.post('/sessions', run(session.addSession));
+router.put('/sessions/hours', run(session.saveHours));
+router.put('/sessions/day-off', run(session.setDayOff));
+router.put('/sessions/:id', run(session.changeSession));
+router.delete('/sessions/:id', run(session.dropSession));
+router.post('/sessions/:id/accept', run(session.acceptRequest));
+router.post('/sessions/:id/offer', run(session.offerTime));
 
 // Client
+router.get('/my-sessions', run(session.mySessions));
+router.post('/my-sessions/:id/accept', run(session.acceptOffer));
+router.delete('/my-sessions/:id', run(session.cancelMine));
+router.get('/trainers/:id/slots', run(session.getSlots));
+router.post('/trainers/:id/sessions', run(session.askForSession));
 router.get('/plan', run(plan.getMyPlan));
 router.post('/plan/ticks', run(plan.tickTask));
 router.post('/trainers/:id/accept', run(coach.acceptInvite));

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { addDays, format } from 'date-fns';
-import { Bell, ChevronRight, Dumbbell, EyeOff, Search, TriangleAlert, UserPlus, Users, X } from 'lucide-react';
+import { Bell, CalendarDays, ChevronRight, Dumbbell, EyeOff, Search, TriangleAlert, UserPlus, Users, X } from 'lucide-react';
 import { api } from '../services/api';
 import { confirmDialog, notifyDialog } from '../components/ConfirmDialog';
-import { Card, Empty, iso, PageHead, plural, Seg, Stat } from '../wide/ui';
+import { Card, clock, Empty, iso, PageHead, plural, Seg, Stat } from '../wide/ui';
 import { AddClient } from './ClientForms';
 import { dayMonth } from './planParts';
+import { Requests, SessionSheet, SheetStart, useSessions } from './sessionParts';
+import { TodaySessions } from './TrainerCalendar';
 import { ago, Client, ClientList, Face, first, WorkoutBar } from './parts';
 
 export async function remind(client: Client): Promise<boolean> {
@@ -37,13 +39,15 @@ function Waiting({ clients, canRemind, reload }: { clients: Client[]; canRemind:
     );
 }
 
-export default function Clients({ page, trainerName, onOpen, onPage, onPlan }: {
-    page: 'today' | 'clients'; trainerName: string; onOpen: (id: string) => void; onPage: (p: 'clients') => void; onPlan: (clientId: string) => void;
+export default function Clients({ page, trainerName, onOpen, onPage, onPlan, onChanged }: {
+    page: 'today' | 'clients'; trainerName: string; onOpen: (id: string) => void; onPage: (p: 'coach-clients' | 'coach-calendar') => void; onPlan: (clientId: string) => void; onChanged: () => void;
 }) {
     const [data, setData] = useState<ClientList | null>(null);
     const [problem, setProblem] = useState('');
     const [adding, setAdding] = useState(false);
     const [q, setQ] = useState('');
+    const book = useSessions(iso(new Date()), 1);
+    const [sheet, setSheet] = useState<SheetStart | null>(null);
     const [only, setOnly] = useState<'all' | 'attention'>('all');
 
     const load = useCallback(() => {
@@ -61,6 +65,8 @@ export default function Clients({ page, trainerName, onOpen, onPage, onPlan }: {
     const needle = q.trim().toLowerCase();
     const shown = (only === 'attention' ? attention : clients).filter(c => !needle || c.name.toLowerCase().includes(needle) || (c.goal ?? '').toLowerCase().includes(needle));
     const hour = new Date().getHours();
+    const left = book.data?.today.find(s => `${s.date} ${s.time}` > `${book.data!.now.date} ${book.data!.now.time}`);
+    const answered = () => { setSheet(null); book.load(); onChanged(); };
 
     const add = <button className="w-btn primary" onClick={() => setAdding(true)}><UserPlus size={17} /> Add client</button>;
     const sub = [plural(clients.length, 'client'), waiting.length && `${plural(waiting.length, 'invitation')} waiting`].filter(Boolean).join(', ');
@@ -86,13 +92,15 @@ export default function Clients({ page, trainerName, onOpen, onPage, onPlan }: {
             {data && clients.length > 0 && page === 'today' && (
                 <>
                     <div className="w-stats c-three">
-                        <Stat label="Clients" icon={Users} tone="gold" value={clients.length} note={waiting.length ? `${plural(waiting.length, 'invitation')} waiting` : 'All accepted'} />
+                        <Stat label="Sessions today" icon={CalendarDays} tone="green" value={book.data?.today.length ?? '–'} note={left ? `Next ${first(left.clientName)} at ${clock(left.time)}` : book.data?.today.length ? 'All done for today' : 'None booked'} />
                         <Stat label="Workouts last week" icon={Dumbbell} tone="red" value={done} unit={target ? `of ${target}` : undefined} note={withTarget.length ? 'Of the weekly targets' : 'Across all clients'} />
                         <Stat label="Need attention" icon={Bell} tone="amber" value={attention.length} note={attention.length ? 'Missed or quiet' : 'Everyone is on track'} />
                     </div>
                     <div className="w-grid c-today">
                         <div className="w-col">
-                            <Card title="Needs attention" side={<button className="w-link" onClick={() => onPage('clients')}>All clients</button>}>
+                            {book.data && <Requests list={book.data.waiting.filter(s => s.status === 'requested')} onDone={answered} onOffer={session => setSheet({ session })} />}
+                            {book.data && <TodaySessions data={book.data} onOpen={onOpen} onCalendar={() => onPage('coach-calendar')} />}
+                            <Card title="Needs attention" side={<button className="w-link" onClick={() => onPage('coach-clients')}>All clients</button>}>
                                 {!attention.length && <p className="w-text">No one right now. Everyone is keeping up.</p>}
                                 {attention.map(c => (
                                     <div key={c.id} className="w-line">
@@ -159,6 +167,7 @@ export default function Clients({ page, trainerName, onOpen, onPage, onPlan }: {
                 </>
             )}
 
+            {sheet && book.data && <SessionSheet start={sheet} clients={book.data.clients} settings={book.data.settings} now={book.data.now} onClose={() => setSheet(null)} onDone={answered} />}
             {adding && <AddClient onClose={() => setAdding(false)} onDone={() => { setAdding(false); load(); }} />}
         </div>
     );

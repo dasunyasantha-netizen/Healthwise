@@ -100,13 +100,17 @@ export async function tasksFor(clientId: number, plans: FullPlan[], from: string
 /** What the trainer may know about: workouts and meals follow the client's sharing choices. Video screens say the trainer sees them. */
 export const visibleTo = (shares: Shares) => (t: Task) => (t.kind === 'workout' ? shares.workouts : t.kind === 'meal' ? shares.meals : true);
 
-/** Ends trainer links and the plans that came with them, so inviting someone again starts clean. */
+/** Ends trainer links, with their plans and coming sessions, so inviting someone again starts clean. */
 export async function endLinks(where: Prisma.TrainerClientWhereInput): Promise<void> {
     await prisma.$transaction([
+        prisma.trainingSession.updateMany({ where: { status: { in: ['requested', 'offered', 'booked'] }, date: { gte: day(new Date()) }, link: where }, data: { status: 'cancelled' } }),
         prisma.clientPlan.updateMany({ where: { status: 'active', link: where }, data: { status: 'stopped' } }),
         prisma.trainerClient.updateMany({ where, data: { status: 'ended', endedAt: new Date(), ...NO_SHARES } }),
     ]);
 }
+
+/** Plans I'm following, from trainers I still train with. */
+export const myPlans = (clientId: number): Prisma.ClientPlanWhereInput => ({ status: 'active', link: { clientId, status: 'active' } });
 
 /** How many clients have this in a plan that is running or about to start. */
 export async function clientsUsing(item: Prisma.ClientPlanItemWhereInput): Promise<number> {

@@ -52,8 +52,8 @@ export function look(kind: Kind, videoKind?: VideoKind | null): { label: string;
 export const dayMonth = (date: string) => format(parseISO(date), isSameYear(parseISO(date), new Date()) ? 'd MMM' : 'd MMM yyyy');
 export const youtubeUrl = (id: string) => `https://youtu.be/${id}`;
 
-/** "Every day", "Weekdays", "Mon, Wed, Fri" */
-export const daysText = (days: number[]) => (days.length === 7 ? 'Every day' : days.join() === '1,2,3,4,5' ? 'Weekdays' : days.map(d => WEEK[d - 1]).join(', ') || 'No days yet');
+/** "Every day", "Weekdays", "Mon to Sat", "Mon, Wed, Fri" */
+export const daysText = (days: number[]) => (days.length === 7 ? 'Every day' : days.join() === '1,2,3,4,5' ? 'Weekdays' : days.length > 2 && days[days.length - 1] - days[0] === days.length - 1 ? `${WEEK[days[0] - 1]} to ${WEEK[days[days.length - 1] - 1]}` : days.map(d => WEEK[d - 1]).join(', ') || 'No days yet');
 
 /** "2 workouts, a meal plan and 1 video" */
 export function planText(items: PlanItem[]): string {

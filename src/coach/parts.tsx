@@ -13,9 +13,10 @@ export interface Trainer { userId: number; name: string; headline: string | null
 export interface MyTrainer {
     id: string; status: 'invited' | 'active'; trainerName: string; headline: string | null;
     message: string | null; monthlyFee: number | null; since: string | null; shares: Shares;
+    booking: boolean;   // takes session requests
 }
 
-export interface Coaching { trainer: Trainer | null; feePerClient: number; freeMonths: number; trainers: MyTrainer[] }
+export interface Coaching { trainer: Trainer | null; requests: number; feePerClient: number; freeMonths: number; trainers: MyTrainer[] }
 
 export interface Client {
     id: string; name: string; phone: string; status: 'invited' | 'active'; goal: string | null; monthlyFee: number | null; workoutsPerWeek: number | null;

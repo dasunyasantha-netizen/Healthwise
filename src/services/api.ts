@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import { requireSharedSignIn } from './sharedAuth';
 import { leaveSupport } from './supportAccess';
 
@@ -24,7 +25,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     if (res.status === 401 && token && !leaveSupport()) requireSharedSignIn();
     if (!res.ok) {
         const err = await res.json().catch(() => ({ error: 'Request failed' }));
-        throw new Error(err.error || `HTTP ${res.status}`);
+        throw Object.assign(new Error(err.error || `HTTP ${res.status}`), { clash: err.clash === true });
     }
 
     return res.json();
@@ -162,6 +163,19 @@ export const api = {
         myPlan:       (date: string, today: string) => get<any>(`/coaching/plan?date=${date}&today=${today}`),
         tick:         (data: unknown) => post<any>('/coaching/plan/ticks', data),
         leave:        (id: string)    => del<any>(`/coaching/trainers/${id}`),
+        sessions:     (from: string, days: number) => get<any>(`/coaching/sessions?from=${from}&days=${days}`),
+        addSession:   (data: unknown) => post<any>('/coaching/sessions', data),
+        changeSession: (id: string, data: unknown) => put<any>(`/coaching/sessions/${id}`, data),
+        dropSession:  (id: string, later = false) => del<any>(`/coaching/sessions/${id}${later ? '?later=1' : ''}`),
+        acceptSession: (id: string, anyway: boolean) => post<any>(`/coaching/sessions/${id}/accept`, { anyway }),
+        offerTime:    (id: string, data: unknown) => post<any>(`/coaching/sessions/${id}/offer`, data),
+        saveHours:    (data: unknown) => put<any>('/coaching/sessions/hours', data),
+        setDayOff:    (date: string, off: boolean) => put<any>('/coaching/sessions/day-off', { date, off }),
+        mySessions:   ()              => get<any>('/coaching/my-sessions'),
+        acceptMySession: (id: string) => post<any>(`/coaching/my-sessions/${id}/accept`, {}),
+        cancelMySession: (id: string) => del<any>(`/coaching/my-sessions/${id}`),
+        slots:        (trainerId: string) => get<any>(`/coaching/trainers/${trainerId}/slots`),
+        askForSession: (trainerId: string, data: unknown) => post<any>(`/coaching/trainers/${trainerId}/sessions`, data),
     },
 
     support: {
@@ -169,7 +183,7 @@ export const api = {
     },
 
     calendar: {
-        month: (year: number, month: number) => get<any>(`/calendar/month?year=${year}&month=${month}`),
-        day:   (date: string) => get<any>(`/calendar/day/${date}`),
+        month: (year: number, month: number) => get<any>(`/calendar/month?year=${year}&month=${month}&today=${format(new Date(), 'yyyy-MM-dd')}`),
+        day:   (date: string) => get<any>(`/calendar/day/${date}?today=${format(new Date(), 'yyyy-MM-dd')}`),
     },
 };

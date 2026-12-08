@@ -7,9 +7,12 @@ import { launcherHomeUrl } from '../services/launchSource';
 
 const BASE = (import.meta as any).env.BASE_URL as string;
 
+/** My health and My clients, with how many session requests wait there. */
+export const modes = (requests: number) => [{ id: 'health' as const, label: 'My health' }, { id: 'clients' as const, label: <>My clients{requests > 0 && <em className="c-count">{requests}</em>}</> }];
+
 // 88px icon rail on tablets, 256px sidebar on desktops (the width switch is in wide.css).
-export default function Sidebar({ user, current, area, trainer, news, onArea, onChange, onLogout }: {
-    user: User; current: ViewMode; area: 'health' | 'clients'; trainer: boolean; news: boolean; onArea: (a: 'health' | 'clients') => void; onChange: (v: ViewMode) => void; onLogout: () => void;
+export default function Sidebar({ user, current, area, trainer, news, requests, onArea, onChange, onLogout }: {
+    user: User; current: ViewMode; area: 'health' | 'clients'; trainer: boolean; news: boolean; requests: number; onArea: (a: 'health' | 'clients') => void; onChange: (v: ViewMode) => void; onLogout: () => void;
 }) {
     return (
         <aside className="w-side">
@@ -25,9 +28,9 @@ export default function Sidebar({ user, current, area, trainer, news, onArea, on
 
             {trainer && (
                 <>
-                    <div className="w-full-only"><Seg className="c-mode" label="My health or my clients" value={area} onChange={onArea} options={[{ id: 'health', label: 'My health' }, { id: 'clients', label: 'My clients' }]} /></div>
+                    <div className="w-full-only"><Seg className="c-mode" label="My health or my clients" value={area} onChange={onArea} options={modes(requests)} /></div>
                     <button className="c-swap w-rail-only" onClick={() => onArea(area === 'health' ? 'clients' : 'health')}
-                        aria-label={area === 'health' ? 'Go to my clients' : 'Go to my health'}><ArrowLeftRight size={16} />{area === 'health' ? 'Clients' : 'Health'}</button>
+                        aria-label={area === 'health' ? 'Go to my clients' : 'Go to my health'}><ArrowLeftRight size={16} />{area === 'health' ? 'Clients' : 'Health'}{area === 'health' && requests > 0 && <em className="c-count">{requests}</em>}</button>
                 </>
             )}
 
@@ -40,6 +43,7 @@ export default function Sidebar({ user, current, area, trainer, news, onArea, on
                             onClick={() => onChange(t.id)}>
                             <Icon size={21} strokeWidth={active ? 2.3 : 2} />
                             <span>{t.label}</span>
+                            {t.id === 'coach-calendar' && requests > 0 && <em className="c-count" aria-label={`${requests} waiting`}>{requests}</em>}
                         </button>
                     );
                 })}

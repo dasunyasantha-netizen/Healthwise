@@ -3,7 +3,7 @@ import { differenceInCalendarDays, format, parseISO, startOfWeek } from 'date-fn
 import prisma from '../prisma';
 import type { AuthRequest } from '../middleware/authMiddleware';
 import { cleanInt, cleanText, sharesOf, todayFrom } from '../lib/coaching';
-import { FEELINGS, FullPlan, ITEMS, MEALS, VIDEO_KINDS, cleanDays, cleanTime, clientsUsing, inUse, isDate, plusDays, tasksFor, videoId, visibleTo } from '../lib/plans';
+import { FEELINGS, FullPlan, ITEMS, MEALS, VIDEO_KINDS, cleanDays, cleanTime, clientsUsing, inUse, isDate, myPlans, plusDays, tasksFor, videoId, visibleTo } from '../lib/plans';
 import { pushNotice } from '../lib/syswisePush';
 
 const MAX_DAYS = 366;
@@ -265,8 +265,6 @@ export const clientProgress = async (req: AuthRequest, res: Response) => {
 };
 
 // ─── CLIENT ──────────────────────────────────────────────────────────────────
-
-const myPlans = (clientId: number) => ({ status: 'active', link: { clientId, status: 'active' } });
 
 /** My plan for the week that holds `date`. */
 export const getMyPlan = async (req: AuthRequest, res: Response) => {

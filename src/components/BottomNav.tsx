@@ -12,6 +12,7 @@ export const TABS: { id: ViewMode; label: string; icon: React.ElementType }[] = 
 
 export const COACH_TABS: typeof TABS = [
     { id: 'coach-today',   label: 'Today',   icon: Sun },
+    { id: 'coach-calendar', label: 'Calendar', icon: CalendarDays },
     { id: 'coach-clients', label: 'Clients', icon: Users },
     { id: 'coach-plans',   label: 'Plans',   icon: ClipboardList },
     { id: 'coach-videos',  label: 'Videos',  icon: CirclePlay },
@@ -20,10 +21,11 @@ export const COACH_TABS: typeof TABS = [
 interface Props {
     tabs?: typeof TABS;
     current: ViewMode;
+    requests?: number;   // session requests waiting for the trainer
     onChange: (v: ViewMode) => void;
 }
 
-export default function BottomNav({ tabs = TABS, current, onChange }: Props) {
+export default function BottomNav({ tabs = TABS, current, requests = 0, onChange }: Props) {
     return (
         <nav className="bottom-nav">
             {tabs.map(tab => {
@@ -37,6 +39,7 @@ export default function BottomNav({ tabs = TABS, current, onChange }: Props) {
                     >
                         <span className="nav-icon-wrap">
                             <Icon size={20} strokeWidth={active ? 2.5 : 2} />
+                            {tab.id === 'coach-calendar' && requests > 0 && <em className="c-count" aria-label={`${requests} waiting`}>{requests}</em>}
                         </span>
                         {tab.label}
                     </button>

@@ -22,6 +22,7 @@ export default function CalendarMini({ onNavigate }: Props) {
     }, [year, month]);
 
     const DOT_COLORS: Record<string, string> = {
+        hasSession: '#12614D',
         hasWorkout: '#0073ea',
         hasMeal: '#f59e0b',
         hasFasting: '#579bfc',

@@ -248,6 +248,13 @@ model Trainer {
   headline  String?  // shown under the name, e.g. "Personal trainer, Colombo 7"
   active    Boolean  @default(true)
   freeUntil DateTime // three months from the first time trainer mode is turned on
+
+  sessionMinutes Int      @default(60)
+  breakMinutes   Int      @default(15)
+  place          String? // where they usually train people
+  hours          Json? // when clients can ask for sessions: { "1": [["06:00", "10:00"]] }, 1 = Monday. Empty means no requests
+  daysOff        String[] @default([]) // single dates closed to requests
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -281,8 +288,9 @@ model TrainerClient {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  notes TrainerNote[]
-  plans ClientPlan[]
+  notes    TrainerNote[]
+  plans    ClientPlan[]
+  sessions TrainingSession[]
 
   @@unique([trainerId, clientId])
   @@index([clientId, status])
@@ -297,6 +305,28 @@ model TrainerNote {
   createdAt DateTime      @default(now())
 
   @@index([linkId])
+}
+
+// ─── SESSIONS ────────────────────────────────────────────────────────────────
+
+// One session between a trainer and a client. Once booked it is on both calendars.
+model TrainingSession {
+  id        String        @id @default(uuid())
+  linkId    String
+  link      TrainerClient @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  date      String
+  time      String // HH:mm, Sri Lankan time
+  minutes   Int
+  place     String?
+  note      String? // from the client
+  status    String // requested, offered (another time, from the trainer), booked, declined, cancelled
+  seriesId  String? // booked together as a weekly series
+  movesId   String? // asks to replace this booked session
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([linkId, date])
+  @@index([date, status])
 }
 
 // ─── PLANS A TRAINER SENDS ───────────────────────────────────────────────────

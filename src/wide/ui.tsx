@@ -63,7 +63,7 @@ export function Stat({ label, value, unit, note, icon, tone }: {
 }
 
 export function Seg<T extends string>({ value, options, onChange, label, className = '' }: {
-    value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string; className?: string;
+    value: T; options: { id: T; label: ReactNode }[]; onChange: (v: T) => void; label: string; className?: string;
 }) {
     return (
         <div className={`w-seg ${className}`} role="group" aria-label={label}>
@@ -193,7 +193,7 @@ export function WeekBars({ data, color, unit, height = 200 }: { data: { week: st
 
 // ─── WEEK STRIP ──────────────────────────────────────────────────────────────
 
-export function WeekStrip({ date, onChange }: { date: string; onChange: (d: string) => void }) {
+export function WeekStrip({ date, onChange, marks }: { date: string; onChange: (d: string) => void; marks?: string[] }) {
     const day = parseISO(date);
     const monday = startOfWeek(day, { weekStartsOn: 1 });
     const today = iso(new Date());
@@ -207,7 +207,7 @@ export function WeekStrip({ date, onChange }: { date: string; onChange: (d: stri
                     return (
                         <button key={v} aria-pressed={v === date} aria-label={format(d, 'EEEE d MMMM')}
                             className={`w-day${v === date ? ' on' : ''}${v === today ? ' today' : ''}`} onClick={() => onChange(v)}>
-                            <span>{v === today ? 'Today' : format(d, 'EEE')}</span><b>{format(d, 'd')}</b>
+                            <span>{v === today ? 'Today' : format(d, 'EEE')}</span><b>{format(d, 'd')}</b>{marks && <i className={`w-mark${marks.includes(v) ? ' on' : ''}`} />}
                         </button>
                     );
                 })}

@@ -5,6 +5,7 @@ import prisma from '../prisma';
 import type { AuthRequest } from '../middleware/authMiddleware';
 import { FEE_PER_CLIENT, FREE_MONTHS, NO_SHARES, cleanInt, cleanText, shareData, sharesOf, summarise, todayFrom } from '../lib/coaching';
 import { endLinks } from '../lib/plans';
+import { now, started, takesBookings } from '../lib/sessions';
 import { canPush, pushNotice } from '../lib/syswisePush';
 
 const syswiseApi = () => (process.env.SYSWISE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
@@ -45,17 +46,20 @@ const hidePhone = (p: string) => (p.length > 7 ? `${p.slice(0, -7)}••• ${p
 
 /** Everything the app needs at start: am I a trainer, and who trains (or wants to train) me. */
 export const getCoaching = async (req: AuthRequest, res: Response) => {
-    const [trainer, links] = await Promise.all([
+    const [trainer, links, requests] = await Promise.all([
         prisma.trainer.findUnique({ where: { userId: me(req) } }),
         prisma.trainerClient.findMany({ where: { clientId: me(req), status: { in: ['invited', 'active'] } }, include: { trainer: true }, orderBy: { invitedAt: 'desc' } }),
+        prisma.trainingSession.findMany({ where: { status: 'requested', date: { gte: now().date }, link: { trainerId: me(req), status: 'active' } }, select: { date: true, time: true } }),
     ]);
     res.json({
         trainer,
+        requests: requests.filter(r => !started(r)).length,     // session requests waiting for my answer
         feePerClient: FEE_PER_CLIENT,
         freeMonths: FREE_MONTHS,
         trainers: links.map(l => ({
             id: l.id, status: l.status, trainerName: l.trainer.name, headline: l.trainer.headline,
             message: l.message, monthlyFee: l.monthlyFee, since: l.startedAt, shares: sharesOf(l),
+            booking: l.status === 'active' && takesBookings(l.trainer),
         })),
     });
 };

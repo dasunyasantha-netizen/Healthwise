@@ -6,6 +6,7 @@ import { confirmDialog, notifyDialog } from '../components/ConfirmDialog';
 import { Avatar } from '../components/Header';
 import { Card, PageHead, Tile } from '../wide/ui';
 import { User } from '../types';
+import { BookStart, RequestLink } from './MySessions';
 import { Coaching, Face, Field, first, lkr, MyTrainer, Problem, Shares, ShareSwitches, Sheet, SHARES } from './parts';
 
 // ─── AN INVITATION ───────────────────────────────────────────────────────────
@@ -97,8 +98,8 @@ function TrainerSheet({ user, coaching, onClose, onDone }: { user: User; coachin
 
 // ─── THE PAGE ────────────────────────────────────────────────────────────────
 
-export default function You({ user, coaching, superuser, onReload, onInvite, onClients, onSupport, onLogout }: {
-    user: User; coaching: Coaching | null; superuser: boolean; onReload: () => void; onInvite: (id: string) => void; onClients: () => void; onSupport: () => void; onLogout: () => void;
+export default function You({ user, coaching, superuser, onReload, onInvite, onBook, onClients, onSupport, onLogout }: {
+    user: User; coaching: Coaching | null; superuser: boolean; onReload: () => void; onInvite: (id: string) => void; onBook: (start: BookStart) => void; onClients: () => void; onSupport: () => void; onLogout: () => void;
 }) {
     const [sharing, setSharing] = useState<MyTrainer | null>(null);
     const [editing, setEditing] = useState(false);
@@ -107,12 +108,12 @@ export default function You({ user, coaching, superuser, onReload, onInvite, onC
     const invites = coaching?.trainers.filter(t => t.status === 'invited') ?? [];
 
     const leave = async (t: MyTrainer) => {
-        if (!await confirmDialog({ title: `Stop training with ${first(t.trainerName)}?`, message: "They won't see your records any more. Your own records stay.", confirmLabel: 'Stop', tone: 'danger', icon: <UserMinus size={22} /> })) return;
+        if (!await confirmDialog({ title: `Stop training with ${first(t.trainerName)}?`, message: "They won't see your records any more, and coming sessions are cancelled. Your own records stay.", confirmLabel: 'Stop', tone: 'danger', icon: <UserMinus size={22} /> })) return;
         try { await api.coaching.leave(t.id); } catch (e: any) { notifyDialog({ title: "Couldn't do that", message: e.message }); }
         onReload();
     };
     const stop = async () => {
-        if (!await confirmDialog({ title: 'Turn off trainer mode?', message: 'All your clients are removed and you stop seeing their records.', confirmLabel: 'Turn off', tone: 'danger', icon: <UserMinus size={22} /> })) return;
+        if (!await confirmDialog({ title: 'Turn off trainer mode?', message: 'All your clients are removed, coming sessions are cancelled and you stop seeing their records.', confirmLabel: 'Turn off', tone: 'danger', icon: <UserMinus size={22} /> })) return;
         try { await api.coaching.stopTraining(); } catch (e: any) { notifyDialog({ title: "Couldn't do that", message: e.message }); }
         onReload();
     };
@@ -128,6 +129,7 @@ export default function You({ user, coaching, superuser, onReload, onInvite, onC
                 {mine.map(t => (
                     <Card key={t.id} title={t.trainerName} sub={t.headline || 'Your trainer'} side={<span className="w-chip ok"><UserCheck size={13} /> Your trainer</span>}>
                         <p className="w-text">{SHARES.some(s => t.shares[s.key]) ? `Can see: ${SHARES.filter(s => t.shares[s.key]).map(s => s.label.toLowerCase()).join(', ')}.` : "Can't see any of your records."}{t.monthlyFee ? ` ${lkr(t.monthlyFee)} a month.` : ''}</p>
+                        {t.booking && <RequestLink name={first(t.trainerName)} onClick={() => onBook({ trainerId: t.id })} />}
                         <div className="w-row-actions" style={{ marginTop: 14 }}><button className="w-btn grow" onClick={() => setSharing(t)}>Change what they see</button><button className="w-btn" onClick={() => leave(t)}>Stop</button></div>
                     </Card>
                 ))}
