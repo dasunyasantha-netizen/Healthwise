@@ -30,6 +30,7 @@ import BookPage, { BookStart, HomeSessions } from './coach/MySessions';
 import Payments, { PayBanner } from './coach/Payments';
 import MyPayPage, { HomeDue } from './coach/MyPay';
 import FeesPage from './coach/Fees';
+import LivePage, { forgetLive, LiveBanner, StartLive } from './coach/Live';
 import You, { Invitation, InviteBanner } from './coach/You';
 import SupportPage, { SupportFrame } from './coach/Support';
 
@@ -54,6 +55,8 @@ export default function App() {
     const [planStart, setPlanStart] = useState<{ clientId?: string; planId?: string } | null>(null);   // what Plans opens with
     const [task, setTask] = useState<Task | null>(null);   // the part of my plan to open
     const [booking, setBooking] = useState<BookStart & { from: ViewMode }>({ from: 'dashboard' });   // the session request being made
+    const [starting, setStarting] = useState<{ clientId: string; name: string } | null>(null);   // choosing what to train them with
+    const [liveId, setLiveId] = useState('');
     const [arrival] = useState(() => new URLSearchParams(window.location.search).get('open'));   // from a notification
 
     const ivory = wide || area === 'clients' || OWN_LOOK.includes(view);
@@ -74,7 +77,7 @@ export default function App() {
             const invite = c.trainers.find(t => t.status === 'invited');
             if (arrival) window.history.replaceState({}, '', window.location.pathname);
             if (arrival === 'invite' && invite) { setOpenId(invite.id); setView('invite'); }
-            else if (arrival === 'plan' || arrival === 'calendar' || arrival === 'pay') setView(arrival);
+            else if (arrival === 'plan' || arrival === 'calendar' || arrival === 'pay' || arrival === 'workouts') setView(arrival);
             else if (arrival === 'payments' && c.trainer?.active) { goArea('clients'); setView('coach-payments'); }
             else if (arrival === 'requests' && c.trainer?.active) { goArea('clients'); setView('coach-calendar'); }
             else if (c.trainer?.active && (arrival === 'clients' || (!arrival && localStorage.getItem(AREA_KEY) === 'clients'))) goArea('clients');
@@ -162,6 +165,7 @@ export default function App() {
     const logout = () => {
         localStorage.removeItem('healthwise_token');
         localStorage.removeItem('healthwise_user');
+        forgetLive();
         setToken(null);
         setUser(null);
         setDashboard(null);
@@ -198,6 +202,8 @@ export default function App() {
     const myTrainers = coaching?.trainers.filter(t => t.status === 'active') ?? [];
     const counts = trainer ? { 'coach-calendar': coaching!.requests, 'coach-payments': coaching!.toCheck } : {};
     const waiting = trainer ? coaching!.requests + coaching!.toCheck : 0;
+    const openLive = (id: string) => { setLiveId(id); handleViewChange('coach-live'); };
+    const train = (clientId: string, name: string) => { const on = coaching?.live.find(l => l.clientId === clientId); if (on) openLive(on.id); else setStarting({ clientId, name }); };
     const openBook = (start: BookStart) => { setBooking({ ...start, from: view }); handleViewChange('book'); };
     const openInvite = (id: string) => { setOpenId(id); handleViewChange('invite'); };
     const openPlans = (start: { clientId?: string; planId?: string }) => { setPlanStart(start); handleViewChange('coach-plans'); };
@@ -213,18 +219,20 @@ export default function App() {
             {view === 'pay' && <MyPayPage user={user} onBack={() => handleViewChange('you')} onChanged={loadCoaching} />}
             {view === 'fees' && <FeesPage onBack={() => handleViewChange('you')} />}
             {view === 'coach-payments' && coaching && <Payments price={coaching.feePerClient} trainerName={trainer?.name ?? user.name} onChanged={loadCoaching} onOpenClient={id => { setOpenId(id); handleViewChange('coach-client'); }} />}
-            {view === 'coach-calendar' && <TrainerCalendar onChanged={loadCoaching} onAddClient={() => handleViewChange('coach-clients')} onOpenClient={id => { setOpenId(id); handleViewChange('coach-client'); }} />}
+            {view === 'coach-live' && <LivePage key={liveId} id={liveId} all={coaching?.live ?? []} onSwitch={openLive} onLeave={() => handleViewChange('coach-today')} onEnded={() => { loadCoaching(); handleViewChange('coach-today'); }} />}
+            {starting && <StartLive {...starting} onClose={() => setStarting(null)} onStarted={id => { setStarting(null); loadCoaching(); openLive(id); }} />}
+            {view === 'coach-calendar' && <TrainerCalendar onTrain={train} onChanged={loadCoaching} onAddClient={() => handleViewChange('coach-clients')} onOpenClient={id => { setOpenId(id); handleViewChange('coach-client'); }} />}
             {view === 'plan' && <MyPlanPage open={task} onBack={() => { setTask(null); handleViewChange('dashboard'); }} onStarted={() => { setTask(null); handleViewChange('workouts'); }} />}
             {(view === 'you' || (view === 'invite' && !invite)) && <You user={user} coaching={coaching} superuser={!!claims()?.superuser} onReload={reloadCoaching} onInvite={openInvite} onBook={openBook} onPay={() => handleViewChange('pay')} onFees={() => handleViewChange('fees')}
                 onClients={() => goArea('clients')} onSupport={() => handleViewChange('support')} onLogout={logout} />}
             {view === 'invite' && invite && <Invitation invite={invite} onBack={() => handleViewChange('you')} onDone={() => { handleViewChange('you'); loadCoaching(); }} />}
             {view === 'support' && <SupportPage onBack={() => handleViewChange('you')} />}
             {(view === 'coach-today' || view === 'coach-clients') && <Clients key={view} page={view === 'coach-today' ? 'today' : 'clients'} trainerName={trainer?.name ?? user.name}
-                banner={<PayBanner toCheck={coaching?.toCheck ?? 0} feeOwed={coaching?.feeOwed ?? 0} onOpen={() => handleViewChange('coach-payments')} />}
+                onTrain={train} banner={<><LiveBanner live={coaching?.live ?? []} onOpen={openLive} /><PayBanner toCheck={coaching?.toCheck ?? 0} feeOwed={coaching?.feeOwed ?? 0} onOpen={() => handleViewChange('coach-payments')} /></>}
                 onOpen={id => { setOpenId(id); handleViewChange('coach-client'); }} onPage={handleViewChange} onChanged={loadCoaching} onPlan={clientId => openPlans({ clientId })} />}
             {view === 'coach-plans' && <Plans start={planStart} onStarted={() => setPlanStart(null)} />}
             {view === 'coach-videos' && <Videos />}
-            {view === 'coach-client' && <ClientPage id={openId} onBack={() => handleViewChange('coach-clients')} onPlan={openPlans} onPayments={() => handleViewChange('coach-payments')} />}
+            {view === 'coach-client' && <ClientPage id={openId} onBack={() => handleViewChange('coach-clients')} onPlan={openPlans} onPayments={() => handleViewChange('coach-payments')} onTrain={train} />}
             {view === 'dashboard'    && <Dashboard data={dashboard} loading={dashLoading} userName={user.name} onRefresh={loadDashboard} onNavigate={handleViewChange} />}
             {view === 'workouts'     && <WorkoutsView action={action} />}
             {view === 'meals'        && <MealsView action={action} />}
@@ -242,7 +250,7 @@ export default function App() {
                 : <Header user={user} onLogout={logout} onYou={() => handleViewChange('you')} news={invites.length > 0} launchSource={launchSource} />}
             {!wide && trainer && <div className="c-mode-bar"><Seg className="c-mode" label="My health or my clients" value={area} onChange={goArea} options={modes(waiting)} /></div>}
             <main className={wide ? 'w-main' : undefined} style={wide ? undefined : { flex: 1 }}>{screen}</main>
-            {!wide && <BottomNav tabs={area === 'clients' ? COACH_TABS : undefined} counts={counts} current={view === 'coach-client' ? 'coach-clients' : view === 'book' ? 'calendar' : view} onChange={v => handleViewChange(v)} />}
+            {!wide && <BottomNav tabs={area === 'clients' ? COACH_TABS : undefined} counts={counts} current={view === 'coach-client' ? 'coach-clients' : view === 'coach-live' ? 'coach-today' : view === 'book' ? 'calendar' : view} onChange={v => handleViewChange(v)} />}
         </div>
         <VersionBanner />
         </SupportFrame>

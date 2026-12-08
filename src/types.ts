@@ -75,6 +75,7 @@ export interface WorkoutSession {
     userId: string;
     workoutPlanId?: string;
     workoutPlan?: { name: string };
+    trainerLink?: { trainer: { name: string } } | null;   // logged by their trainer
     date: string;
     startedAt: string;
     endedAt?: string;
@@ -202,4 +203,4 @@ export interface DashboardData {
 }
 
 export type ViewMode = 'dashboard' | 'workouts' | 'meals' | 'habits' | 'measurements' | 'calendar'
-    | 'you' | 'invite' | 'support' | 'coach-today' | 'coach-clients' | 'coach-client' | 'coach-plans' | 'coach-videos' | 'coach-calendar' | 'plan' | 'book' | 'pay' | 'fees' | 'coach-payments';
+    | 'you' | 'invite' | 'support' | 'coach-today' | 'coach-clients' | 'coach-client' | 'coach-plans' | 'coach-videos' | 'coach-calendar' | 'plan' | 'book' | 'pay' | 'fees' | 'coach-payments' | 'coach-live';

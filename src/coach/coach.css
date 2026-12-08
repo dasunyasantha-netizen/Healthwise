@@ -508,3 +508,78 @@ p.f-slip, div.f-slip { cursor: default; text-align: center; }
     .f-stats .w-stat:nth-child(n+2) .w-stat-value { font-size: 23px; }
     .f-stats .w-stat:nth-child(n+2) small { display: none; }
 }
+
+/* ─── Live session ────────────────────────────────────────────────────────── */
+.l-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 18px; }
+.l-head h1 { font-size: 25px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
+.l-head p { margin-top: 3px; font-size: 14px; color: var(--color-text-2); }
+.l-head > b { font-size: 28px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.l-grid, .l-work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; min-width: 0; }
+.l-list.w-card { display: flex; gap: 8px; padding: 10px; overflow-x: auto; scrollbar-width: none; }
+.l-ex { display: flex; align-items: center; gap: 12px; flex: none; max-width: 220px; min-height: 56px; padding: 8px 14px 8px 10px; border: 0; border-radius: 14px; background: none; text-align: left; font-family: var(--font); color: var(--color-text); cursor: pointer; }
+.l-ex.on { background: var(--w-gold-bg); }
+.l-ex b { display: block; font-size: 15px; font-weight: 700; line-height: 1.25; }
+.l-ex small { display: block; margin-top: 2px; font-size: 13px; color: var(--color-text-2); }
+.l-ex i, .l-set i { display: flex; align-items: center; justify-content: center; flex: none; width: 26px; height: 26px; border: 1.5px solid #C9B88F; border-radius: 9px; background: #fff; color: #B3322B; }
+.l-ex i.on, .l-set i.on { background: #176B55; border-color: #176B55; color: #fff; }
+.l-add { flex: none; align-self: center; }
+.l-title { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 16px; }
+.l-title > .w-grow { flex: 1 1 150px; }
+.l-title h2 { font-size: 25px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+.l-title p { margin-top: 4px; font-size: 14px; color: var(--color-text-2); overflow-wrap: anywhere; }
+.l-video { max-width: 560px; margin: 0 auto 16px; }
+.l-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.l-step { padding: 12px 14px 14px; border: 1px solid #DDCFAF; border-radius: 18px; text-align: center; }
+.l-step:focus-within { border-color: var(--color-primary); }
+.l-step > span { font-size: 14px; font-weight: 600; color: var(--color-text-2); }
+.l-step > div { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.l-step button { display: flex; align-items: center; justify-content: center; flex: none; width: 60px; height: 60px; border: 1px solid #E8DCBF; border-radius: 16px; background: var(--w-gold-bg); color: var(--color-text); cursor: pointer; touch-action: manipulation; }
+.l-step button:active { background: #EBDDB8; }
+.l-step input { flex: 1; width: 100%; min-width: 0; border: 0; outline: 0; background: none; text-align: center; font: 800 46px/1.2 var(--font); letter-spacing: -.02em; color: var(--color-text); appearance: textfield; -moz-appearance: textfield; }
+.l-step input::-webkit-inner-spin-button, .l-step input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.l-timer { width: 100%; min-height: 50px; margin-top: 10px; }
+.w-btn.l-save { width: 100%; min-height: 64px; margin-top: 12px; border-radius: 18px; font-size: 18px; white-space: normal; line-height: 1.2; }
+.l-two { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 12px; }
+.l-set { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 8px 0; border: 0; border-top: 1px solid var(--color-border-light); background: none; text-align: left; font: 500 14px/1.3 var(--font); color: var(--color-text); }
+.w-card-head + .l-set { border-top: 0; }
+button.l-set { cursor: pointer; }
+.l-set.on { margin: 0 -10px; width: calc(100% + 20px); padding-inline: 10px; border-radius: 12px; background: var(--w-gold-bg); }
+.l-set b { font-size: 15px; font-weight: 700; }
+.l-set span { margin-left: auto; color: var(--color-text-2); }
+.l-ring { display: flex; align-items: center; gap: 16px; }
+.l-ring .w-btn { padding-inline: 12px; }
+.l-chip { display: none; }
+.l-ring b { font-size: 25px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.l-ring > div:last-child { display: grid; gap: 10px; }
+.ivory select.l-length { width: auto; min-height: 40px; margin: -8px 0; padding-block: 6px; font-size: 14px; }
+.l-note { display: flex; align-items: center; gap: 14px; }
+.l-banner { margin-bottom: 18px; }
+.l-choices .w-pick { width: 100%; }
+.l-day { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--color-border-light); }
+.l-day > .s-row { flex: 1; min-width: 0; border-top: 0; padding: 12px 0; }
+.w-card-head + .l-day { border-top: 0; }
+.l-none { grid-column: 1 / -1; }
+@media (min-width: 480px) { .l-steps:not(.one) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .l-two { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } }
+@media (max-width: 479px) {
+    .l-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 14px; text-align: left; }
+    .l-step > div { flex: 0 1 218px; margin: 0; }
+    .l-step button { width: 56px; height: 56px; }
+    .l-step input { font-size: 30px; }
+    .l-day .c-face { display: none; }
+}
+@media (max-width: 359px) { .l-step > div { gap: 4px; } .l-step button { width: 46px; } .l-step input { font-size: 25px; } .l-day .w-btn { padding-inline: 12px; } }
+@media (max-width: 767px) { .l-chip { display: inline-flex; } .l-head .w-grow { flex: 1 1 100%; } .l-head .w-btn { margin-left: auto; } .l-rest { order: 1; } .l-sets { order: 2; } .l-was, .l-note { order: 3; } }
+@media (min-width: 768px) {
+    .l-work { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+    .l-main, .l-note, .l-was { grid-column: 1 / -1; }
+    .l-was, .l-note { order: 3; }
+    .l-head h1 { font-size: 28px; }
+    .l-head > b { font-size: 32px; }
+    .l-title h2 { font-size: 30px; }
+}
+@media (min-width: 1240px) {
+    .l-grid { grid-template-columns: 250px minmax(0, 1fr); }
+    .l-list.w-card { flex-direction: column; gap: 4px; padding: 12px; overflow: visible; }
+    .l-ex { max-width: none; width: 100%; min-height: 64px; }
+    .l-add { align-self: stretch; margin-top: 8px; }
+}

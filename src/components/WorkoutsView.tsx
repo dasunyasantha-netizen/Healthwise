@@ -71,6 +71,9 @@ const MUSCLE_GROUP: Record<string, string> = {
 
 const MAJOR_GROUPS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Core', 'Legs', 'Full Body'];
 
+/** ", with Ruwan" when their trainer logged it */
+const withTrainer = (s: WorkoutSession) => (s.trainerLink ? `, with ${s.trainerLink.trainer.name.split(' ')[0]}` : '');
+
 function getMajorGroup(muscle: string): string {
     return MUSCLE_GROUP[muscle] ?? 'Other';
 }
@@ -1057,7 +1060,7 @@ function SessionRunner({ session, onClose, onComplete }: {
                     <button className="btn btn-ghost btn-icon" onClick={onClose}><X size={20} /></button>
                     <div style={{ flex: 1 }}>
                         <h2>{current.workoutPlan?.name || 'Workout'}</h2>
-                        <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-3)' }}>{current.exerciseLogs.length} exercises</div>
+                        <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-3)' }}>{current.exerciseLogs.length} exercises{withTrainer(current)}</div>
                     </div>
                     <button className="btn btn-primary btn-sm" onClick={completeSession}>
                         <CheckCircle2 size={14} /> Finish
@@ -1857,7 +1860,7 @@ export default function WorkoutsView({ action }: { action?: string }) {
                                 <div style={{ flex: 1 }}>
                                     <div style={{ fontWeight: 700, fontSize: '1rem' }}>{activeSession.workoutPlan?.name || 'Workout'}</div>
                                     <div style={{ fontSize: '0.75rem', color: 'var(--color-text-3)' }}>
-                                        {activeSession.exerciseLogs.length} exercises · In progress
+                                        {activeSession.exerciseLogs.length} {activeSession.exerciseLogs.length === 1 ? 'exercise' : 'exercises'} · In progress{withTrainer(activeSession)}
                                     </div>
                                 </div>
                                 <button className="btn btn-primary btn-sm" onClick={finishSession} disabled={finishing}>
@@ -1873,6 +1876,7 @@ export default function WorkoutsView({ action }: { action?: string }) {
                                     expanded={expandedLogId === log.id}
                                     onToggle={() => setExpandedLogId(id => id === log.id ? null : log.id)}
                                     onToggleComplete={() => toggleLogComplete(log.id)}>
+                                    {activeSession.trainerLink && log.notes && <div style={{ padding: '10px 12px', marginBottom: 10, borderRadius: 10, background: 'var(--color-surface-2)', fontSize: '0.875rem' }}>{activeSession.trainerLink.trainer.name.split(' ')[0]}: {log.notes}</div>}
                                     <SetLogger
                                         logId={log.id}
                                         sets={log.sets ?? []}
@@ -1909,7 +1913,7 @@ export default function WorkoutsView({ action }: { action?: string }) {
                                     <div style={{ flex: 1 }}>
                                         <div style={{ fontWeight: 700, fontSize: '1rem' }}>{s.workoutPlan?.name || 'Workout'}</div>
                                         <div style={{ fontSize: '0.75rem', color: 'var(--color-text-3)' }}>
-                                            {s.exerciseLogs.length} exercises
+                                            {s.exerciseLogs.length} {s.exerciseLogs.length === 1 ? 'exercise' : 'exercises'}{withTrainer(s)}
                                         </div>
                                     </div>
                                     <button className="badge badge-green" title="Tap to undo Done and keep editing"
@@ -1952,6 +1956,7 @@ export default function WorkoutsView({ action }: { action?: string }) {
                                         index={i}
                                         expanded={expandedDoneLogId === log.id}
                                         onToggle={() => setExpandedDoneLogId(id => id === log.id ? null : log.id)}>
+                                        {s.trainerLink && log.notes && <div style={{ padding: '10px 12px', marginBottom: 10, borderRadius: 10, background: 'var(--color-surface-2)', fontSize: '0.875rem' }}>{s.trainerLink.trainer.name.split(' ')[0]}: {log.notes}</div>}
                                         {(log.sets ?? []).length === 0 ? (
                                             <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-3)', marginBottom: 8 }}>No sets recorded.</div>
                                         ) : (log.sets ?? []).map((set: any) => (

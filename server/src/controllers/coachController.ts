@@ -4,6 +4,7 @@ import { addMonths, format, parseISO, subDays } from 'date-fns';
 import prisma from '../prisma';
 import type { AuthRequest } from '../middleware/authMiddleware';
 import { FEE_PER_CLIENT, FREE_MONTHS, NO_SHARES, cleanInt, cleanText, shareData, sharesOf, summarise, todayFrom } from '../lib/coaching';
+import { liveFor } from './liveController';
 import { endLinks } from '../lib/plans';
 import { addMonthsFor, dueFor, feeOf, feePaused, refreshMonths } from '../lib/payments';
 import { now, started, takesBookings } from '../lib/sessions';
@@ -62,6 +63,7 @@ export const getCoaching = async (req: AuthRequest, res: Response) => {
         due,            // what I owe my trainers, when it's time
         paid: paid > 0, // I have payments to look back at
         feeOwed: fee?.owed ?? 0,
+        live: trainer?.active ? await liveFor(trainer.userId) : [],     // sessions I'm running now
         requests: requests.filter(r => !started(r)).length,     // session requests waiting for my answer
         feePerClient: FEE_PER_CLIENT,
         freeMonths: FREE_MONTHS,

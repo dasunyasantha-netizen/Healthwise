@@ -22,7 +22,7 @@ model Settings {
   measurementUnit         String   @default("metric")
   weightUnit              String   @default("kg")
   measurementReminderDays Int      @default(14)
-  height                  Float?   // cm — used for BMI calculation
+  height                  Float? // cm — used for BMI calculation
   createdAt               DateTime @default(now())
   updatedAt               DateTime @updatedAt
 }
@@ -81,50 +81,54 @@ model WorkoutPlan {
 }
 
 model WorkoutPlanExercise {
-  id             String      @id @default(uuid())
-  workoutPlanId  String
-  workoutPlan    WorkoutPlan @relation(fields: [workoutPlanId], references: [id], onDelete: Cascade)
-  exerciseId     String
-  exercise       Exercise    @relation(fields: [exerciseId], references: [id])
-  orderIndex     Int         @default(0)
-  targetSets     Int?
-  targetReps     Int?
-  targetWeight   Float?
+  id                String      @id @default(uuid())
+  workoutPlanId     String
+  workoutPlan       WorkoutPlan @relation(fields: [workoutPlanId], references: [id], onDelete: Cascade)
+  exerciseId        String
+  exercise          Exercise    @relation(fields: [exerciseId], references: [id])
+  orderIndex        Int         @default(0)
+  targetSets        Int?
+  targetReps        Int?
+  targetWeight      Float?
   targetTimeSeconds Int?
-  restSeconds    Int?
-  notes          String?
+  restSeconds       Int?
+  notes             String?
 }
 
 // ─── WORKOUT SESSIONS ─────────────────────────────────────────────────────────
 
 model WorkoutSession {
-  id            String       @id @default(uuid())
+  id            String         @id @default(uuid())
   userId        Int
   workoutPlanId String?
-  workoutPlan   WorkoutPlan? @relation(fields: [workoutPlanId], references: [id])
+  workoutPlan   WorkoutPlan?   @relation(fields: [workoutPlanId], references: [id])
   date          String
-  startedAt     DateTime     @default(now())
+  startedAt     DateTime       @default(now())
   endedAt       DateTime?
-  status        String       @default("planned")
+  status        String         @default("planned")
   notes         String?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  trainerLinkId String? // logged by their trainer, in a live session
+  trainerLink   TrainerClient? @relation(fields: [trainerLinkId], references: [id], onDelete: SetNull)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   exerciseLogs WorkoutExerciseLog[]
+
+  @@index([trainerLinkId, status])
 }
 
 model WorkoutExerciseLog {
-  id               String         @id @default(uuid())
-  workoutSessionId String
-  workoutSession   WorkoutSession @relation(fields: [workoutSessionId], references: [id], onDelete: Cascade)
-  exerciseId       String
-  exercise         Exercise       @relation(fields: [exerciseId], references: [id])
-  orderIndex       Int            @default(0)
-  completed        Boolean        @default(false)
+  id                String         @id @default(uuid())
+  workoutSessionId  String
+  workoutSession    WorkoutSession @relation(fields: [workoutSessionId], references: [id], onDelete: Cascade)
+  exerciseId        String
+  exercise          Exercise       @relation(fields: [exerciseId], references: [id])
+  orderIndex        Int            @default(0)
+  completed         Boolean        @default(false)
   actualTimeSeconds Int?
-  notes            String?
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  notes             String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
 
   sets WorkoutSetLog[]
 }
@@ -245,7 +249,7 @@ model HealthMeasurement {
 model Trainer {
   userId    Int      @id // SysWise user
   name      String
-  headline  String?  // shown under the name, e.g. "Personal trainer, Colombo 7"
+  headline  String? // shown under the name, e.g. "Personal trainer, Colombo 7"
   active    Boolean  @default(true)
   freeUntil DateTime // three months from the first time trainer mode is turned on
 
@@ -301,6 +305,7 @@ model TrainerClient {
   plans    ClientPlan[]
   sessions TrainingSession[]
   months   TrainingMonth[]
+  workouts WorkoutSession[]
 
   @@unique([trainerId, clientId])
   @@index([clientId, status])

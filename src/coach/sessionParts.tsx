@@ -5,7 +5,7 @@ import { api } from '../services/api';
 import { confirmDialog, notifyDialog } from '../components/ConfirmDialog';
 import { DatePicker } from '../components/DatePicker';
 import { Card, clock, dayTitle, iso } from '../wide/ui';
-import { Face, Field, first, Problem, Sheet } from './parts';
+import { Face, Field, first, OnTrain, Problem, Sheet } from './parts';
 import { DayPicker, daysText } from './planParts';
 
 // ─── TYPES ───────────────────────────────────────────────────────────────────
@@ -112,8 +112,8 @@ const Lengths = ({ value, onChange }: { value: number; onChange: (n: number) => 
 
 export interface SheetStart { session?: Session; clientId?: string; date?: string; time?: string }
 
-export function SessionSheet({ start, clients, settings, now, onClose, onDone, onOpenClient }: {
-    start: SheetStart; clients: { id: string; name: string }[]; settings: BookingSettings; now: { date: string; time: string }; onClose: () => void; onDone: () => void; onOpenClient?: (id: string) => void;
+export function SessionSheet({ start, clients, settings, now, onClose, onDone, onOpenClient, onTrain }: {
+    start: SheetStart; clients: { id: string; name: string }[]; settings: BookingSettings; now: { date: string; time: string }; onClose: () => void; onDone: () => void; onOpenClient?: (id: string) => void; onTrain?: OnTrain;
 }) {
     const s = start.session;
     const offering = !!s && s.status !== 'booked';
@@ -146,13 +146,14 @@ export function SessionSheet({ start, clients, settings, now, onClose, onDone, o
     };
 
     const open = s && onOpenClient && <button type="button" className="w-btn" onClick={() => onOpenClient(s.clientId)}>Open {name}</button>;
+    const train = s && onTrain && s.status === 'booked' && s.date === now.date && <button type="button" className={`w-btn${over ? ' primary grow' : ''}`} onClick={() => { onClose(); onTrain(s.clientId, s.clientName); }}>Train {over ? `${name} ` : ''}now</button>;
     if (over) return (
-        <Sheet title={s.clientName} sub={`${at(s)} to ${clock(endOf(s))}${s.place ? `, ${s.place}` : ''}`} onClose={onClose} foot={open}><p className="w-text">This session has started, so its time can't change.</p></Sheet>
+        <Sheet title={s.clientName} sub={`${at(s)} to ${clock(endOf(s))}${s.place ? `, ${s.place}` : ''}`} onClose={onClose} foot={<>{open}{train}</>}><p className="w-text">This session has started, so its time can't change.</p></Sheet>
     );
     return (
         <Sheet title={offering ? 'Suggest another time' : s ? s.clientName : 'Add a session'} onClose={onClose} onSubmit={save}
             sub={offering ? `${name} asked for ${atLower(s)}. They say yes or no to your time.` : s ? `${at(s)}. Changing the time sends ${name} a notification.` : 'It goes on both calendars straight away.'}
-            foot={<><button className="w-btn primary grow" disabled={busy}>{busy ? 'Saving…' : offering ? `Send to ${name}` : s ? 'Save' : weeks > 1 ? `Book ${weeks} sessions` : 'Book session'}</button>{!offering && open}</>}>
+            foot={<><button className="w-btn primary grow" disabled={busy}>{busy ? 'Saving…' : offering ? `Send to ${name}` : s ? 'Save' : weeks > 1 ? `Book ${weeks} sessions` : 'Book session'}</button>{!offering && open}{train}</>}>
             {!s && !start.clientId && (
                 <Field label="Client"><select className="input" value={clientId} onChange={e => setClientId(e.target.value)}><option value="">Choose a client</option>{clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
             )}

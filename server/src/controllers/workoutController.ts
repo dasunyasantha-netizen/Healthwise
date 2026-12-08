@@ -157,12 +157,15 @@ export const duplicateWorkoutPlan = async (req: AuthRequest, res: Response) => {
 
 // ─── WORKOUT SESSIONS ─────────────────────────────────────────────────────────
 
+/** Who logged it with them, if their trainer did. */
+const WITH_TRAINER = { trainerLink: { select: { trainer: { select: { name: true } } } } };
+
 export const getWorkoutSessions = async (req: AuthRequest, res: Response) => {
     const userId = req.user!.userId;
     const sessions = await prisma.workoutSession.findMany({
         where: { userId },
         include: {
-            workoutPlan: true,
+            workoutPlan: true, ...WITH_TRAINER,
             exerciseLogs: { include: { exercise: true, sets: { orderBy: { setNumber: 'asc' } } } }
         },
         orderBy: { date: 'desc' }
@@ -175,7 +178,7 @@ export const getWorkoutSessionByDate = async (req: AuthRequest, res: Response) =
     const sessions = await prisma.workoutSession.findMany({
         where: { userId, date: req.params.date },
         include: {
-            workoutPlan: true,
+            workoutPlan: true, ...WITH_TRAINER,
             exerciseLogs: { include: { exercise: true, sets: { orderBy: { setNumber: 'asc' } } } }
         }
     });

@@ -16,10 +16,14 @@ export interface MyTrainer {
     booking: boolean;   // takes session requests
 }
 
+/** A session I'm running with a client right now. */
+export interface LiveNow { id: string; clientId: string; clientName: string }
+export type OnTrain = (clientId: string, name: string) => void;
+
 /** A month I owe a trainer, due soon or late. */
 export interface Due { id: string; month: string; dueDate: string; amount: number; trainerName: string }
 
-export interface Coaching { trainer: Trainer | null; requests: number; toCheck: number; feeOwed: number; due: Due[]; paid: boolean; feePerClient: number; freeMonths: number; trainers: MyTrainer[] }
+export interface Coaching { trainer: Trainer | null; requests: number; toCheck: number; feeOwed: number; due: Due[]; paid: boolean; live: LiveNow[]; feePerClient: number; freeMonths: number; trainers: MyTrainer[] }
 
 export interface Client {
     id: string; name: string; phone: string; status: 'invited' | 'active'; goal: string | null; monthlyFee: number | null; dueDay: number | null; workoutsPerWeek: number | null;

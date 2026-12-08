@@ -36,6 +36,9 @@ const mmss = (ms: number) => {
     return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(s % 60).padStart(2, '0')}`;
 };
 
+/** ", with Ruwan" when their trainer logged it */
+export const withTrainer = (s: WorkoutSession) => (s.trainerLink ? `, with ${s.trainerLink.trainer.name.split(' ')[0]}` : '');
+
 function useNow(on: boolean) {
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
@@ -243,7 +246,7 @@ export default function WorkoutsWide(p: Props) {
                                 {daySessions.map(s => (
                                     <button key={s.id} className={`w-pick${session?.id === s.id ? ' on' : ''}`} onClick={() => choose({ kind: 'session', id: s.id })}>
                                         <Tile icon={s.status === 'completed' ? Check : Play} tone={s.status === 'completed' ? 'green' : 'red'} size={38} />
-                                        <PickText name={s.workoutPlan?.name || 'Workout'} sub={s.status === 'completed' ? 'Done' : 'In progress'} />
+                                        <PickText name={s.workoutPlan?.name || 'Workout'} sub={`${s.status === 'completed' ? 'Done' : 'In progress'}${withTrainer(s)}`} />
                                     </button>
                                 ))}
                                 <h3>Your plans</h3>
@@ -263,7 +266,7 @@ export default function WorkoutsWide(p: Props) {
                                     <div className="w-card-head" style={{ marginBottom: live ? 0 : 16 }}>
                                         <div style={{ minWidth: 0 }}>
                                             <h2 style={{ fontSize: 21, fontWeight: 800 }}>{session.workoutPlan?.name || 'Workout'}</h2>
-                                            <p>{plural(session.exerciseLogs.length, 'exercise')}{!live && `, ${plural(sets.length, 'set')}`}{!live && kg > 0 && `, ${kg.toLocaleString()} kg lifted`}</p>
+                                            <p>{plural(session.exerciseLogs.length, 'exercise')}{!live && `, ${plural(sets.length, 'set')}`}{!live && kg > 0 && `, ${kg.toLocaleString()} kg lifted`}{withTrainer(session)}</p>
                                         </div>
                                         {live ? (
                                             <div className="w-timer">
@@ -291,6 +294,7 @@ export default function WorkoutsWide(p: Props) {
                                                             <ChevronDown size={18} style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none' }} />
                                                         </button>
                                                     </div>
+                                                    {open && session.trainerLink && log.notes && <p className="c-price" style={{ margin: '4px 0 12px' }}>{log.notes}</p>}
                                                     {open && live && <SetTable log={log} prev={p.prevSets[log.exerciseId] ?? []} target={target} Timer={p.Timer}
                                                         onSets={s => p.onSets(log.id, s)} onTick={() => setTickedAt(Date.now())} />}
                                                     {open && !live && (logged.length ? (

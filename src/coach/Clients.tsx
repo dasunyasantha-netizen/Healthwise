@@ -8,7 +8,7 @@ import { AddClient } from './ClientForms';
 import { dayMonth } from './planParts';
 import { Requests, SessionSheet, SheetStart, useSessions } from './sessionParts';
 import { TodaySessions } from './TrainerCalendar';
-import { ago, Client, ClientList, Face, first, WorkoutBar } from './parts';
+import { ago, Client, ClientList, Face, first, OnTrain, WorkoutBar } from './parts';
 
 export async function remind(client: Client): Promise<boolean> {
     try {
@@ -39,8 +39,8 @@ function Waiting({ clients, canRemind, reload }: { clients: Client[]; canRemind:
     );
 }
 
-export default function Clients({ page, trainerName, banner, onOpen, onPage, onPlan, onChanged }: {
-    page: 'today' | 'clients'; trainerName: string; banner: ReactNode; onOpen: (id: string) => void; onPage: (p: 'coach-clients' | 'coach-calendar') => void; onPlan: (clientId: string) => void; onChanged: () => void;
+export default function Clients({ page, trainerName, banner, onTrain, onOpen, onPage, onPlan, onChanged }: {
+    page: 'today' | 'clients'; trainerName: string; banner: ReactNode; onTrain: OnTrain; onOpen: (id: string) => void; onPage: (p: 'coach-clients' | 'coach-calendar') => void; onPlan: (clientId: string) => void; onChanged: () => void;
 }) {
     const [data, setData] = useState<ClientList | null>(null);
     const [problem, setProblem] = useState('');
@@ -100,7 +100,7 @@ export default function Clients({ page, trainerName, banner, onOpen, onPage, onP
                     <div className="w-grid c-today">
                         <div className="w-col">
                             {book.data && <Requests list={book.data.waiting.filter(s => s.status === 'requested')} onDone={answered} onOffer={session => setSheet({ session })} />}
-                            {book.data && <TodaySessions data={book.data} onOpen={onOpen} onCalendar={() => onPage('coach-calendar')} />}
+                            {book.data && <TodaySessions onTrain={onTrain} data={book.data} onOpen={onOpen} onCalendar={() => onPage('coach-calendar')} />}
                             <Card title="Needs attention" side={<button className="w-link" onClick={() => onPage('coach-clients')}>All clients</button>}>
                                 {!attention.length && <p className="w-text">No one right now. Everyone is keeping up.</p>}
                                 {attention.map(c => (

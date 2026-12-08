@@ -5,7 +5,7 @@ import { api } from '../services/api';
 import { confirmDialog, notifyDialog } from '../components/ConfirmDialog';
 import { useWide } from '../wide/useWide';
 import { Card, clock, dayTitle, Empty, iso, PageHead, plural, WeekStrip } from '../wide/ui';
-import { Face, first, Sheet } from './parts';
+import { Face, first, Sheet, OnTrain } from './parts';
 import { endOf, hhmm, HoursCard, HoursSheet, isOpen, mins, RequestRow, Requests, Session, SessionSheet, SheetStart, TrainerSessions, useSessions } from './sessionParts';
 
 const HOUR = 56;     // pixels
@@ -74,17 +74,17 @@ function WeekGrid({ data, days, onOpen, onAdd, onDay }: { data: TrainerSessions;
     );
 }
 
-function DayList({ list, now, onOpen }: { list: Session[]; now: TrainerSessions['now']; onOpen: (s: Session) => void }) {
+function DayList({ list, now, onOpen, onTrain }: { list: Session[]; now: TrainerSessions['now']; onOpen: (s: Session) => void; onTrain?: OnTrain }) {
     return <>{list.map(s => (
-        <button key={s.id} className={`w-line c-line s-row${`${s.date} ${endOf(s)}` <= `${now.date} ${now.time}` ? ' past' : ''}`} onClick={() => onOpen(s)}>
+        <div key={s.id} className="l-day"><button className={`w-line c-line s-row${`${s.date} ${endOf(s)}` <= `${now.date} ${now.time}` ? ' past' : ''}`} onClick={() => onOpen(s)}>
             <span className="s-time"><b>{clock(s.time)}</b><small>{s.minutes} min</small></span><Face name={s.clientName} size={40} />
             <span className="w-grow"><span className="c-strong">{s.clientName}</span><span className="w-sub" style={{ display: 'block' }}>{s.status === 'requested' ? 'Waiting for your answer' : s.status === 'offered' ? `Waiting for ${first(s.clientName)}` : s.place || 'Booked'}</span></span>
             {s.status !== 'booked' && <span className="w-chip warn">{s.status === 'requested' ? 'Request' : 'Suggested'}</span>}
-        </button>
+        </button>{onTrain && s.status === 'booked' && s.date === now.date && <button className="w-btn" aria-label={`Train ${s.clientName} now`} onClick={() => onTrain(s.clientId, s.clientName)}>Train</button>}</div>
     ))}</>;
 }
 
-export default function TrainerCalendar({ onOpenClient, onChanged, onAddClient }: { onOpenClient: (id: string) => void; onChanged: () => void; onAddClient: () => void }) {
+export default function TrainerCalendar({ onTrain, onOpenClient, onChanged, onAddClient }: { onTrain: OnTrain; onOpenClient: (id: string) => void; onChanged: () => void; onAddClient: () => void }) {
     const wide = useWide();
     const [date, setDate] = useState(() => iso(new Date()));
     const monday = startOfWeek(parseISO(date), { weekStartsOn: 1 });
@@ -147,18 +147,18 @@ export default function TrainerCalendar({ onOpenClient, onChanged, onAddClient }
                 </div>
             )}
             {request && <Sheet title={request.status === 'requested' ? 'Session request' : 'Your suggestion'} onClose={() => setRequest(null)}><RequestRow s={request} onDone={done} onOffer={offer} /></Sheet>}
-            {sheet && data && <SessionSheet start={sheet} clients={data.clients} settings={data.settings} now={data.now} onClose={() => setSheet(null)} onDone={done} onOpenClient={onOpenClient} />}
+            {sheet && data && <SessionSheet start={sheet} clients={data.clients} settings={data.settings} now={data.now} onClose={() => setSheet(null)} onDone={done} onOpenClient={onOpenClient} onTrain={onTrain} />}
             {hours && data && <HoursSheet settings={data.settings} onClose={() => setHours(false)} onDone={settings => { setHours(false); setData({ ...data, settings }); }} />}
         </div>
     );
 }
 
 /** Today's sessions, for the trainer's Today page. */
-export function TodaySessions({ data, onOpen, onCalendar }: { data: TrainerSessions; onOpen: (clientId: string) => void; onCalendar: () => void }) {
+export function TodaySessions({ data, onOpen, onCalendar, onTrain }: { onTrain: OnTrain; data: TrainerSessions; onOpen: (clientId: string) => void; onCalendar: () => void }) {
     return (
         <Card title="Sessions today" side={<button className="w-link" onClick={onCalendar}>Calendar</button>}>
             {!data.today.length && <p className="w-text">{data.next ? `None today. Next is ${first(data.next.clientName)}, ${dayTitle(data.next.date).replace('Tomorrow', 'tomorrow')} at ${clock(data.next.time)}.` : 'None today.'}</p>}
-            <DayList list={data.today} now={data.now} onOpen={s => onOpen(s.clientId)} />
+            <DayList list={data.today} now={data.now} onOpen={s => onOpen(s.clientId)} onTrain={onTrain} />
         </Card>
     );
 }

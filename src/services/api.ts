@@ -25,7 +25,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     if (res.status === 401 && token && !leaveSupport()) requireSharedSignIn();
     if (!res.ok) {
         const err = await res.json().catch(() => ({ error: 'Request failed' }));
-        throw Object.assign(new Error(err.error || `HTTP ${res.status}`), { clash: err.clash === true });
+        throw Object.assign(new Error(err.error || `HTTP ${res.status}`), { clash: err.clash === true, status: res.status });
     }
 
     return res.json();
@@ -188,6 +188,16 @@ export const api = {
         myPayments:   ()              => get<any>('/coaching/my-payments'),
         sendPayment:  (monthId: string, data: unknown) => post<any>(`/coaching/my-payments/${monthId}`, data),
         withdrawPayment: (id: string) => del<any>(`/coaching/my-payments/${id}`),
+        liveChoices:  (clientId: string) => get<any>(`/coaching/live/choices/${clientId}`),
+        startLive:    (data: unknown) => post<any>('/coaching/live', data),
+        live:         (id: string)    => get<any>(`/coaching/live/${id}`),
+        endLive:      (id: string)    => post<any>(`/coaching/live/${id}/end`, {}),
+        dropLive:     (id: string)    => del<any>(`/coaching/live/${id}`),
+        addLiveExercise: (id: string, exerciseId: string) => post<any>(`/coaching/live/${id}/exercises`, { exerciseId }),
+        dropLiveExercise: (id: string, logId: string) => del<any>(`/coaching/live/${id}/exercises/${logId}`),
+        noteLive:     (id: string, logId: string, note: string) => put<any>(`/coaching/live/${id}/exercises/${logId}/note`, { note }),
+        saveLiveSet:  (id: string, setId: string, data: unknown) => put<any>(`/coaching/live/${id}/sets/${setId}`, data),
+        dropLiveSet:  (id: string, setId: string) => del<any>(`/coaching/live/${id}/sets/${setId}`),
     },
 
     support: {

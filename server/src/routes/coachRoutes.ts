@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response, Router } from 'express';
 import { authenticateToken } from '../middleware/authMiddleware';
 import * as coach from '../controllers/coachController';
+import * as live from '../controllers/liveController';
 import * as plan from '../controllers/planController';
 import * as payment from '../controllers/paymentController';
 import * as session from '../controllers/sessionController';
@@ -21,7 +22,7 @@ router.get('/', run(coach.getCoaching));
 // Trainer
 router.put('/trainer', run(coach.saveTrainer));
 router.delete('/trainer', run(coach.stopTraining));
-router.use(['/people', '/clients', '/library', '/videos', '/meal-plans', '/plans', '/sessions', '/payments'], run(coach.requireTrainer));
+router.use(['/people', '/clients', '/library', '/videos', '/meal-plans', '/plans', '/sessions', '/payments', '/live'], run(coach.requireTrainer));
 router.get('/people', run(coach.searchPeople));
 router.get('/clients', run(coach.listClients));
 router.post('/clients', run(coach.inviteClient));
@@ -58,6 +59,16 @@ router.post('/payments/months/:id/mark', run(payment.markPaid));
 router.post('/payments/months/:id/remind', run(payment.remindPayment));
 router.post('/payments/:id/answer', run(payment.answerPayment));
 router.delete('/payments/:id', run(payment.undoPayment));
+router.get('/live/choices/:id', run(live.liveChoices));
+router.post('/live', run(live.startLive));
+router.get('/live/:id', run(live.getLive));
+router.delete('/live/:id', run(live.dropLive));
+router.post('/live/:id/end', run(live.endLive));
+router.post('/live/:id/exercises', run(live.addLiveExercise));
+router.delete('/live/:id/exercises/:logId', run(live.dropLiveExercise));
+router.put('/live/:id/exercises/:logId/note', run(live.noteLive));
+router.put('/live/:id/sets/:setId', run(live.saveLiveSet));
+router.delete('/live/:id/sets/:setId', run(live.dropLiveSet));
 
 // Client
 router.get('/slips/:id', run(payment.getSlip));

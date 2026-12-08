@@ -10,7 +10,7 @@ import { EditClient } from './ClientForms';
 import { dayMonth, SentPlan } from './planParts';
 import { ClientSessions } from './sessionParts';
 import { PlanRows, stopPlan } from './Plans';
-import { ago, Client, first, lkr, SHARES } from './parts';
+import { ago, Client, first, lkr, OnTrain, SHARES } from './parts';
 
 interface SetRow { id: string; weight: number | null; reps: number | null; timeSeconds: number | null; completed: boolean }
 interface Workout {
@@ -215,7 +215,7 @@ function PlanCard({ clientId, name, onPlan }: { clientId: string; name: string; 
     );
 }
 
-export default function ClientPage({ id, onBack, onPlan, onPayments }: { id: string; onBack: () => void; onPlan: OnPlan; onPayments: () => void }) {
+export default function ClientPage({ id, onBack, onPlan, onPayments, onTrain }: { onTrain: OnTrain; id: string; onBack: () => void; onPlan: OnPlan; onPayments: () => void }) {
     const [d, setD] = useState<Detail | null>(null);
     const [problem, setProblem] = useState('');
     const [tab, setTab] = useState<Tab>('overview');
@@ -250,6 +250,7 @@ export default function ClientPage({ id, onBack, onPlan, onPayments }: { id: str
             <PageHead title={c.name} sub={`Client since ${format(new Date(c.since!), 'd MMMM yyyy')}${c.goal ? `. Goal: ${c.goal}` : ''}`}>
                 {d.canRemind && <button className="w-btn" onClick={() => remind(c)}><Bell size={16} /> Send reminder</button>}
                 <button className="w-btn" onClick={() => setEditing(true)}><Pencil size={16} /> Edit</button>
+                <button className="w-btn primary" onClick={() => onTrain(c.id, c.name)}><Dumbbell size={16} /> Train now</button>
             </PageHead>
             <div className="c-tools">
                 {tabs.length > 1 && <div className="c-scroll"><Seg label="Client section" value={at} onChange={setTab} options={tabs} /></div>}

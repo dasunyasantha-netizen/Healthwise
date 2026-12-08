@@ -37,7 +37,7 @@ export default function Sidebar({ user, current, area, trainer, news, requests, 
             <nav className="w-nav" aria-label="Main">
                 {(area === 'clients' ? COACH_TABS : TABS).map(t => {
                     const Icon = t.icon;
-                    const active = current === t.id || (t.id === 'coach-clients' && current === 'coach-client');
+                    const active = current === t.id || (t.id === 'coach-clients' && current === 'coach-client') || (t.id === 'coach-today' && current === 'coach-live');
                     return (
                         <button key={t.id} className={`w-nav-item${active ? ' on' : ''}`} aria-current={active ? 'page' : undefined}
                             onClick={() => onChange(t.id)}>
