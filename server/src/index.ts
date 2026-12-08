@@ -22,7 +22,14 @@ import { blockReadOnlyPreviewWrites } from './middleware/authMiddleware';
 const app = express();
 const PORT = process.env.PORT || 4500;
 
-app.use(cors());
+// SEC A2: explicit CORS allowlist instead of wide-open cors(). Override with CORS_ORIGINS.
+const allowedOrigins = (process.env.CORS_ORIGINS
+  || 'https://syswise.lk,https://www.syswise.lk,http://localhost:3100,http://localhost:3700,http://127.0.0.1:3700')
+  .split(',').map((o) => o.trim()).filter(Boolean);
+app.use(cors({
+  origin: (origin, cb) => (!origin || allowedOrigins.includes(origin)) ? cb(null, true) : cb(new Error('Not allowed by CORS')),
+  credentials: true,
+}));
 app.use(express.json({ limit: '10mb' }));
 app.use(blockReadOnlyPreviewWrites);
 
