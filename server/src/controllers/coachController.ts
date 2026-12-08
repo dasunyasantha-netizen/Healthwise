@@ -5,6 +5,7 @@ import prisma from '../prisma';
 import type { AuthRequest } from '../middleware/authMiddleware';
 import { FEE_PER_CLIENT, FREE_MONTHS, NO_SHARES, cleanInt, cleanText, shareData, sharesOf, summarise, todayFrom } from '../lib/coaching';
 import { endLinks } from '../lib/plans';
+import { addMonthsFor, dueFor, feeOf, feePaused, refreshMonths } from '../lib/payments';
 import { now, started, takesBookings } from '../lib/sessions';
 import { canPush, pushNotice } from '../lib/syswisePush';
 
@@ -46,13 +47,21 @@ const hidePhone = (p: string) => (p.length > 7 ? `${p.slice(0, -7)}••• ${p
 
 /** Everything the app needs at start: am I a trainer, and who trains (or wants to train) me. */
 export const getCoaching = async (req: AuthRequest, res: Response) => {
-    const [trainer, links, requests] = await Promise.all([
+    const [trainer, links, requests, toCheck, due, paid] = await Promise.all([
         prisma.trainer.findUnique({ where: { userId: me(req) } }),
         prisma.trainerClient.findMany({ where: { clientId: me(req), status: { in: ['invited', 'active'] } }, include: { trainer: true }, orderBy: { invitedAt: 'desc' } }),
         prisma.trainingSession.findMany({ where: { status: 'requested', date: { gte: now().date }, link: { trainerId: me(req), status: 'active' } }, select: { date: true, time: true } }),
+        prisma.clientPayment.count({ where: { status: 'sent', month: { link: { trainerId: me(req) } } } }),
+        dueFor(me(req)),
+        prisma.clientPayment.count({ where: { month: { link: { clientId: me(req), status: { in: ['active', 'ended'] } } } } }),
     ]);
+    const fee = trainer?.active ? await feeOf(trainer) : null;
     res.json({
-        trainer,
+        trainer: trainer && { userId: trainer.userId, name: trainer.name, headline: trainer.headline, active: trainer.active, freeUntil: trainer.freeUntil },
+        toCheck,        // payments my clients say they made
+        due,            // what I owe my trainers, when it's time
+        paid: paid > 0, // I have payments to look back at
+        feeOwed: fee?.owed ?? 0,
         requests: requests.filter(r => !started(r)).length,     // session requests waiting for my answer
         feePerClient: FEE_PER_CLIENT,
         freeMonths: FREE_MONTHS,
@@ -102,7 +111,7 @@ export const searchPeople = async (req: AuthRequest, res: Response) => {
 };
 
 const card = (l: TrainerClient) => ({
-    id: l.id, name: l.clientName, phone: hidePhone(l.clientPhone || ''), status: l.status, goal: l.goal, monthlyFee: l.monthlyFee,
+    id: l.id, name: l.clientName, phone: hidePhone(l.clientPhone || ''), status: l.status, goal: l.goal, monthlyFee: l.monthlyFee, dueDay: l.dueDay,
     workoutsPerWeek: l.workoutsPerWeek, message: l.message, invitedAt: l.invitedAt, remindedAt: l.remindedAt, since: l.startedAt, shares: sharesOf(l),
 });
 
@@ -148,6 +157,8 @@ export const inviteClient = async (req: AuthRequest, res: Response) => {
     const trainerId = me(req);
     const clientId = Number(req.body?.personId);
     if (!Number.isInteger(clientId) || clientId <= 0 || clientId === trainerId) return fail(res, 400, 'Choose who to invite.');
+    const paused = await feePaused(trainerId);
+    if (paused) return fail(res, 402, paused);
 
     // Their name and number come from SysWise, never from this request
     const found = await findPeople(req, String(req.body?.q || '').trim().slice(0, 60));
@@ -168,7 +179,7 @@ export const inviteClient = async (req: AuthRequest, res: Response) => {
     const data = {
         clientName: person.name, clientPhone: person.phone || null, status: 'invited', invitedAt: new Date(), remindedAt: null, startedAt: null, endedAt: null,
         message: cleanText(req.body?.message, 300), goal: cleanText(req.body?.goal, 120),
-        monthlyFee: cleanInt(req.body?.monthlyFee, 1, 10_000_000), workoutsPerWeek: cleanInt(req.body?.workoutsPerWeek, 1, 14), ...NO_SHARES,
+        monthlyFee: cleanInt(req.body?.monthlyFee, 1, 10_000_000), dueDay: cleanInt(req.body?.dueDay, 1, 31), workoutsPerWeek: cleanInt(req.body?.workoutsPerWeek, 1, 14), ...NO_SHARES,
     };
     const link = await prisma.trainerClient.upsert({
         where: { trainerId_clientId: { trainerId, clientId } }, update: data, create: { trainerId, clientId, ...data }, include: { trainer: true },
@@ -200,10 +211,13 @@ export const remindClient = async (req: AuthRequest, res: Response) => {
 export const updateClient = async (req: AuthRequest, res: Response) => {
     const link = await ownLink(req, res, 'trainerId', ['invited', 'active']);
     if (!link) return;
-    res.json(card(await prisma.trainerClient.update({
+    await addMonthsFor([link]);     // earlier months keep the old fee
+    const saved = await prisma.trainerClient.update({
         where: { id: link.id },
-        data: { goal: cleanText(req.body?.goal, 120), monthlyFee: cleanInt(req.body?.monthlyFee, 1, 10_000_000), workoutsPerWeek: cleanInt(req.body?.workoutsPerWeek, 1, 14) },
-    })));
+        data: { goal: cleanText(req.body?.goal, 120), monthlyFee: cleanInt(req.body?.monthlyFee, 1, 10_000_000), dueDay: cleanInt(req.body?.dueDay, 1, 31), workoutsPerWeek: cleanInt(req.body?.workoutsPerWeek, 1, 14) },
+    });
+    if (saved.monthlyFee !== link.monthlyFee || saved.dueDay !== link.dueDay) await refreshMonths(saved);
+    res.json(card(saved));
 };
 
 export const removeClient = async (req: AuthRequest, res: Response) => {

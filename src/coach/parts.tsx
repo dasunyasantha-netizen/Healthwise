@@ -16,10 +16,13 @@ export interface MyTrainer {
     booking: boolean;   // takes session requests
 }
 
-export interface Coaching { trainer: Trainer | null; requests: number; feePerClient: number; freeMonths: number; trainers: MyTrainer[] }
+/** A month I owe a trainer, due soon or late. */
+export interface Due { id: string; month: string; dueDate: string; amount: number; trainerName: string }
+
+export interface Coaching { trainer: Trainer | null; requests: number; toCheck: number; feeOwed: number; due: Due[]; paid: boolean; feePerClient: number; freeMonths: number; trainers: MyTrainer[] }
 
 export interface Client {
-    id: string; name: string; phone: string; status: 'invited' | 'active'; goal: string | null; monthlyFee: number | null; workoutsPerWeek: number | null;
+    id: string; name: string; phone: string; status: 'invited' | 'active'; goal: string | null; monthlyFee: number | null; dueDay: number | null; workoutsPerWeek: number | null;
     message: string | null; invitedAt: string; remindedAt: string | null; since: string | null; shares: Shares;
     planEnds: string | null;
     workouts: { lastWeek: number; target: number | null; weeks: boolean[]; lastWorkout: string | null; attention: string | null } | null;

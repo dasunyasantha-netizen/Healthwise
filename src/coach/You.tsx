@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { addMonths, format } from 'date-fns';
-import { ArrowLeft, Check, ChevronRight, LifeBuoy, LogOut, UserCheck, UserMinus, Users } from 'lucide-react';
+import { ArrowLeft, Banknote, Check, Coins, ChevronRight, LifeBuoy, LogOut, UserCheck, UserMinus, Users } from 'lucide-react';
 import { api } from '../services/api';
 import { confirmDialog, notifyDialog } from '../components/ConfirmDialog';
 import { Avatar } from '../components/Header';
@@ -98,8 +98,8 @@ function TrainerSheet({ user, coaching, onClose, onDone }: { user: User; coachin
 
 // ─── THE PAGE ────────────────────────────────────────────────────────────────
 
-export default function You({ user, coaching, superuser, onReload, onInvite, onBook, onClients, onSupport, onLogout }: {
-    user: User; coaching: Coaching | null; superuser: boolean; onReload: () => void; onInvite: (id: string) => void; onBook: (start: BookStart) => void; onClients: () => void; onSupport: () => void; onLogout: () => void;
+export default function You({ user, coaching, superuser, onReload, onInvite, onBook, onPay, onFees, onClients, onSupport, onLogout }: {
+    user: User; coaching: Coaching | null; superuser: boolean; onReload: () => void; onInvite: (id: string) => void; onBook: (start: BookStart) => void; onPay: () => void; onFees: () => void; onClients: () => void; onSupport: () => void; onLogout: () => void;
 }) {
     const [sharing, setSharing] = useState<MyTrainer | null>(null);
     const [editing, setEditing] = useState(false);
@@ -134,6 +134,8 @@ export default function You({ user, coaching, superuser, onReload, onInvite, onB
                     </Card>
                 ))}
 
+                {(coaching?.paid || mine.some(t => t.monthlyFee)) && <button className="w-card c-row-link" onClick={onPay}><Tile icon={Banknote} tone="green" /><span className="w-grow"><span className="c-strong">Payments</span><span className="w-sub" style={{ display: 'block' }}>Pay your trainer and see receipts</span></span><ChevronRight size={18} /></button>}
+
                 {coaching && (trainer ? (
                     <Card title="Trainer mode" sub={[trainer.name, trainer.headline].filter(Boolean).join(', ')} side={<span className="w-chip ok">On</span>}>
                         <p className="w-text">{new Date(trainer.freeUntil) > new Date() ? `Free until ${format(new Date(trainer.freeUntil), 'd MMMM yyyy')}. After that it's ` : "It's "}{lkr(coaching.feePerClient)} a month for each client.</p>
@@ -147,6 +149,7 @@ export default function You({ user, coaching, superuser, onReload, onInvite, onB
                     <button className="w-card c-row-link" onClick={() => setEditing(true)}><Tile icon={Users} tone="red" /><span className="w-grow"><span className="c-strong">Are you a trainer?</span><span className="w-sub" style={{ display: 'block' }}>Invite clients and follow their progress</span></span><ChevronRight size={18} /></button>
                 ))}
 
+                {superuser && <button className="w-card c-row-link" onClick={onFees}><Tile icon={Coins} /><span className="w-grow"><span className="c-strong">Trainer fees</span><span className="w-sub" style={{ display: 'block' }}>What trainers pay for HealthWise</span></span><ChevronRight size={18} /></button>}
                 {superuser && <button className="w-card c-row-link" onClick={onSupport}><Tile icon={LifeBuoy} /><span className="w-grow"><span className="c-strong">Support Access</span><span className="w-sub" style={{ display: 'block' }}>See HealthWise as one of its users</span></span><ChevronRight size={18} /></button>}
                 <button className="w-btn" onClick={onLogout}><LogOut size={16} /> Sign out</button>
             </div>

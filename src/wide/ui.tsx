@@ -68,7 +68,7 @@ export function Seg<T extends string>({ value, options, onChange, label, classNa
     return (
         <div className={`w-seg ${className}`} role="group" aria-label={label}>
             {options.map(o => (
-                <button key={o.id} className={o.id === value ? 'on' : ''} aria-pressed={o.id === value} onClick={() => onChange(o.id)}>{o.label}</button>
+                <button type="button" key={o.id} className={o.id === value ? 'on' : ''} aria-pressed={o.id === value} onClick={() => onChange(o.id)}>{o.label}</button>
             ))}
         </div>
     );

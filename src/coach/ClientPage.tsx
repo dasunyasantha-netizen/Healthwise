@@ -215,7 +215,7 @@ function PlanCard({ clientId, name, onPlan }: { clientId: string; name: string; 
     );
 }
 
-export default function ClientPage({ id, onBack, onPlan }: { id: string; onBack: () => void; onPlan: OnPlan }) {
+export default function ClientPage({ id, onBack, onPlan, onPayments }: { id: string; onBack: () => void; onPlan: OnPlan; onPayments: () => void }) {
     const [d, setD] = useState<Detail | null>(null);
     const [problem, setProblem] = useState('');
     const [tab, setTab] = useState<Tab>('overview');
@@ -275,6 +275,7 @@ export default function ClientPage({ id, onBack, onPlan }: { id: string; onBack:
                         <Card title="Details" side={<button className="w-link" onClick={() => setEditing(true)}>Edit</button>}>
                             <div className="w-line"><div className="w-grow w-sub" style={{ margin: 0 }}>Workouts a week</div><div className="c-strong">{c.workoutsPerWeek ?? 'Not set'}</div></div>
                             <div className="w-line"><div className="w-grow w-sub" style={{ margin: 0 }}>Fee a month</div><div className="c-strong">{c.monthlyFee ? lkr(c.monthlyFee) : 'Not set'}</div></div>
+                            {c.monthlyFee && <button className="w-btn" style={{ width: '100%', marginTop: 6 }} onClick={onPayments}>See payments</button>}
                         </Card>
                         <Notes clientId={c.id} notes={d.notes} onChange={notes => setD({ ...d, notes })} />
                         <button className="w-btn c-quiet" onClick={remove}><UserMinus size={16} /> Stop training {first(c.name)}</button>

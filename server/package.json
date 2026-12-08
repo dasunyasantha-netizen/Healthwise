@@ -15,7 +15,8 @@
         "test:coaching": "ts-node tests/coaching.test.ts",
         "test:plans": "ts-node tests/plans.test.ts",
         "test:fields": "ts-node tests/fields.test.ts",
-        "test:sessions": "ts-node tests/sessions.test.ts"
+        "test:sessions": "ts-node tests/sessions.test.ts",
+        "test:payments": "ts-node tests/payments.test.ts"
     },
     "dependencies": {
         "@prisma/client": "^5.10.2",

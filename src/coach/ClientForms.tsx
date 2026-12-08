@@ -4,7 +4,7 @@ import { api } from '../services/api';
 import { Empty } from '../wide/ui';
 import { Client, Face, Field, first, Problem, Sheet } from './parts';
 
-interface Details { goal: string; monthlyFee: string; workoutsPerWeek: string }
+interface Details { goal: string; monthlyFee: string; dueDay: string; workoutsPerWeek: string }
 interface Person { id: number; name: string; phone: string; known: boolean; status: string | null }
 
 function DetailFields({ value, onChange }: { value: Details; onChange: (v: Details) => void }) {
@@ -16,11 +16,12 @@ function DetailFields({ value, onChange }: { value: Details; onChange: (v: Detai
                 <Field label="Workouts a week"><input className="input" type="number" inputMode="numeric" min={1} max={14} value={value.workoutsPerWeek} placeholder="3" onChange={set('workoutsPerWeek')} /></Field>
                 <Field label="Fee a month, LKR"><input className="input" type="number" inputMode="numeric" min={1} max={10000000} value={value.monthlyFee} placeholder="12000" onChange={set('monthlyFee')} /></Field>
             </div>
+            {value.monthlyFee && <Field label="Due each month on"><select className="input" value={value.dueDay} onChange={set('dueDay')}><option value="">The day they started</option>{Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>{i === 30 ? 'The last day' : `Day ${i + 1}`}</option>)}</select></Field>}
         </>
     );
 }
 
-const asDetails = (d: Details) => ({ goal: d.goal, monthlyFee: d.monthlyFee || null, workoutsPerWeek: d.workoutsPerWeek || null });
+const asDetails = (d: Details) => ({ goal: d.goal, monthlyFee: d.monthlyFee || null, dueDay: d.dueDay || null, workoutsPerWeek: d.workoutsPerWeek || null });
 
 export function AddClient({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
     const [q, setQ] = useState('');
@@ -28,7 +29,7 @@ export function AddClient({ onClose, onDone }: { onClose: () => void; onDone: ()
     const [searchedFor, setSearchedFor] = useState('');
     const [person, setPerson] = useState<Person | null>(null);
     const [message, setMessage] = useState('');
-    const [details, setDetails] = useState<Details>({ goal: '', monthlyFee: '', workoutsPerWeek: '3' });
+    const [details, setDetails] = useState<Details>({ goal: '', monthlyFee: '', dueDay: '', workoutsPerWeek: '3' });
     const [problem, setProblem] = useState('');
     const [busy, setBusy] = useState(false);
 
@@ -82,7 +83,7 @@ export function AddClient({ onClose, onDone }: { onClose: () => void; onDone: ()
 }
 
 export function EditClient({ client, onClose, onDone }: { client: Client; onClose: () => void; onDone: () => void }) {
-    const [details, setDetails] = useState<Details>({ goal: client.goal ?? '', monthlyFee: String(client.monthlyFee ?? ''), workoutsPerWeek: String(client.workoutsPerWeek ?? '') });
+    const [details, setDetails] = useState<Details>({ goal: client.goal ?? '', monthlyFee: String(client.monthlyFee ?? ''), dueDay: String(client.dueDay ?? ''), workoutsPerWeek: String(client.workoutsPerWeek ?? '') });
     const [problem, setProblem] = useState('');
     const [busy, setBusy] = useState(false);
     const save = async () => {

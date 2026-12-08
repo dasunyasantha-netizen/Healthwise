@@ -1,4 +1,4 @@
-import { LayoutDashboard, Dumbbell, UtensilsCrossed, Flame, Ruler, CalendarDays, Sun, Users, ClipboardList, CirclePlay } from 'lucide-react';
+import { LayoutDashboard, Dumbbell, UtensilsCrossed, Flame, Ruler, CalendarDays, Sun, Users, ClipboardList, CirclePlay, Banknote } from 'lucide-react';
 import { ViewMode } from '../types';
 
 export const TABS: { id: ViewMode; label: string; icon: React.ElementType }[] = [
@@ -16,16 +16,20 @@ export const COACH_TABS: typeof TABS = [
     { id: 'coach-clients', label: 'Clients', icon: Users },
     { id: 'coach-plans',   label: 'Plans',   icon: ClipboardList },
     { id: 'coach-videos',  label: 'Videos',  icon: CirclePlay },
+    { id: 'coach-payments', label: 'Payments', icon: Banknote },
 ];
+
+export type Counts = Partial<Record<ViewMode, number>>;
+export const Count = ({ n = 0 }: { n?: number }) => (n > 0 ? <em className="c-count" aria-label={`${n} waiting`}>{n}</em> : null);
 
 interface Props {
     tabs?: typeof TABS;
     current: ViewMode;
-    requests?: number;   // session requests waiting for the trainer
+    counts?: Counts;   // what waits for the trainer
     onChange: (v: ViewMode) => void;
 }
 
-export default function BottomNav({ tabs = TABS, current, requests = 0, onChange }: Props) {
+export default function BottomNav({ tabs = TABS, current, counts, onChange }: Props) {
     return (
         <nav className="bottom-nav">
             {tabs.map(tab => {
@@ -39,7 +43,7 @@ export default function BottomNav({ tabs = TABS, current, requests = 0, onChange
                     >
                         <span className="nav-icon-wrap">
                             <Icon size={20} strokeWidth={active ? 2.5 : 2} />
-                            {tab.id === 'coach-calendar' && requests > 0 && <em className="c-count" aria-label={`${requests} waiting`}>{requests}</em>}
+                            <Count n={counts?.[tab.id]} />
                         </span>
                         {tab.label}
                     </button>

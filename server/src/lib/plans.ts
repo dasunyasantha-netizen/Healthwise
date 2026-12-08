@@ -103,6 +103,8 @@ export const visibleTo = (shares: Shares) => (t: Task) => (t.kind === 'workout' 
 /** Ends trainer links, with their plans and coming sessions, so inviting someone again starts clean. */
 export async function endLinks(where: Prisma.TrainerClientWhereInput): Promise<void> {
     await prisma.$transaction([
+        // Coming months they haven't paid anything for
+        prisma.trainingMonth.deleteMany({ where: { dueDate: { gte: day(new Date()) }, link: where, payments: { none: {} } } }),
         prisma.trainingSession.updateMany({ where: { status: { in: ['requested', 'offered', 'booked'] }, date: { gte: day(new Date()) }, link: where }, data: { status: 'cancelled' } }),
         prisma.clientPlan.updateMany({ where: { status: 'active', link: where }, data: { status: 'stopped' } }),
         prisma.trainerClient.updateMany({ where, data: { status: 'ended', endedAt: new Date(), ...NO_SHARES } }),

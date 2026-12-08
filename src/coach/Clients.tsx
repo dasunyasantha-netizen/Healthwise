@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { addDays, format } from 'date-fns';
 import { Bell, CalendarDays, ChevronRight, Dumbbell, EyeOff, Search, TriangleAlert, UserPlus, Users, X } from 'lucide-react';
 import { api } from '../services/api';
@@ -39,8 +39,8 @@ function Waiting({ clients, canRemind, reload }: { clients: Client[]; canRemind:
     );
 }
 
-export default function Clients({ page, trainerName, onOpen, onPage, onPlan, onChanged }: {
-    page: 'today' | 'clients'; trainerName: string; onOpen: (id: string) => void; onPage: (p: 'coach-clients' | 'coach-calendar') => void; onPlan: (clientId: string) => void; onChanged: () => void;
+export default function Clients({ page, trainerName, banner, onOpen, onPage, onPlan, onChanged }: {
+    page: 'today' | 'clients'; trainerName: string; banner: ReactNode; onOpen: (id: string) => void; onPage: (p: 'coach-clients' | 'coach-calendar') => void; onPlan: (clientId: string) => void; onChanged: () => void;
 }) {
     const [data, setData] = useState<ClientList | null>(null);
     const [problem, setProblem] = useState('');
@@ -77,6 +77,7 @@ export default function Clients({ page, trainerName, onOpen, onPage, onPlan, onC
                 ? <PageHead title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${first(trainerName)}`} sub={format(new Date(), 'EEEE d MMMM')}>{add}</PageHead>
                 : <PageHead title="Clients" sub={data ? sub : ' '}>{add}</PageHead>}
 
+            {page === 'today' && data && banner}
             {!data && !problem && <div className="loading-full" style={{ minHeight: 240 }}><div className="spinner" /></div>}
             {problem && <Card><Empty icon={TriangleAlert} title="Couldn't load your clients" text={problem}><button className="w-btn" onClick={load}>Try again</button></Empty></Card>}
 

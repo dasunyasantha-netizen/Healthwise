@@ -1,18 +1,18 @@
 import { ArrowLeftRight, LogOut } from 'lucide-react';
 import { User, ViewMode } from '../types';
-import { COACH_TABS, TABS } from '../components/BottomNav';
+import { COACH_TABS, Count, Counts, TABS } from '../components/BottomNav';
 import { Seg } from './ui';
 import { Avatar } from '../components/Header';
 import { launcherHomeUrl } from '../services/launchSource';
 
 const BASE = (import.meta as any).env.BASE_URL as string;
 
-/** My health and My clients, with how many session requests wait there. */
+/** My health and My clients, with how much waits there. */
 export const modes = (requests: number) => [{ id: 'health' as const, label: 'My health' }, { id: 'clients' as const, label: <>My clients{requests > 0 && <em className="c-count">{requests}</em>}</> }];
 
 // 88px icon rail on tablets, 256px sidebar on desktops (the width switch is in wide.css).
-export default function Sidebar({ user, current, area, trainer, news, requests, onArea, onChange, onLogout }: {
-    user: User; current: ViewMode; area: 'health' | 'clients'; trainer: boolean; news: boolean; requests: number; onArea: (a: 'health' | 'clients') => void; onChange: (v: ViewMode) => void; onLogout: () => void;
+export default function Sidebar({ user, current, area, trainer, news, requests, counts, onArea, onChange, onLogout }: {
+    user: User; current: ViewMode; area: 'health' | 'clients'; trainer: boolean; news: boolean; requests: number; counts: Counts; onArea: (a: 'health' | 'clients') => void; onChange: (v: ViewMode) => void; onLogout: () => void;
 }) {
     return (
         <aside className="w-side">
@@ -43,14 +43,14 @@ export default function Sidebar({ user, current, area, trainer, news, requests, 
                             onClick={() => onChange(t.id)}>
                             <Icon size={21} strokeWidth={active ? 2.3 : 2} />
                             <span>{t.label}</span>
-                            {t.id === 'coach-calendar' && requests > 0 && <em className="c-count" aria-label={`${requests} waiting`}>{requests}</em>}
+                            <Count n={counts[t.id]} />
                         </button>
                     );
                 })}
             </nav>
 
             <div className="w-me">
-                <button className={`c-me${['you', 'invite', 'support'].includes(current) ? ' on' : ''}`} onClick={() => onChange('you')} title="You" aria-label={news ? 'You, one invitation waiting' : 'You'}>
+                <button className={`c-me${['you', 'invite', 'support', 'pay', 'fees'].includes(current) ? ' on' : ''}`} onClick={() => onChange('you')} title="You" aria-label={news ? 'You, one invitation waiting' : 'You'}>
                 <span style={{ position: 'relative', display: 'flex' }}><Avatar user={user} size={40} />{news && <span className="c-dot" />}</span>
                 <div className="w-me-text w-full-only">
                     <div className="w-me-name">{user.name}</div>

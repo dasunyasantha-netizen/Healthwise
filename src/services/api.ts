@@ -176,10 +176,26 @@ export const api = {
         cancelMySession: (id: string) => del<any>(`/coaching/my-sessions/${id}`),
         slots:        (trainerId: string) => get<any>(`/coaching/trainers/${trainerId}/slots`),
         askForSession: (trainerId: string, data: unknown) => post<any>(`/coaching/trainers/${trainerId}/sessions`, data),
+        payments:     (month: string) => get<any>(`/coaching/payments?month=${month}`),
+        savePayee:    (data: unknown) => put<any>('/coaching/payments/payee', data),
+        payFee:       (slip: string)  => post<any>('/coaching/payments/fee', { slip }),
+        markPaid:     (monthId: string, data: unknown) => post<any>(`/coaching/payments/months/${monthId}/mark`, data),
+        changeMonth:  (monthId: string, amount: string) => put<any>(`/coaching/payments/months/${monthId}`, { amount }),
+        remindPayment: (monthId: string) => post<any>(`/coaching/payments/months/${monthId}/remind`, {}),
+        answerPayment: (id: string, data: unknown) => post<any>(`/coaching/payments/${id}/answer`, data),
+        undoPayment:  (id: string)    => del<any>(`/coaching/payments/${id}`),
+        slip:         (id: string)    => get<any>(`/coaching/slips/${id}`),
+        myPayments:   ()              => get<any>('/coaching/my-payments'),
+        sendPayment:  (monthId: string, data: unknown) => post<any>(`/coaching/my-payments/${monthId}`, data),
+        withdrawPayment: (id: string) => del<any>(`/coaching/my-payments/${id}`),
     },
 
     support: {
         users: () => get<any[]>('/support/users'),
+        fees: () => get<any>('/support/fees'),
+        savePayee: (data: unknown) => put<any>('/support/fees/payee', data),
+        feeSlip: (id: string) => get<any>(`/support/fees/${id}/slip`),
+        answerFee: (id: string, data: unknown) => post<any>(`/support/fees/${id}/answer`, data),
     },
 
     calendar: {

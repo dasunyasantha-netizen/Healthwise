@@ -4,6 +4,7 @@ import prisma from '../prisma';
 import type { AuthRequest } from '../middleware/authMiddleware';
 import { cleanInt, cleanText, sharesOf, todayFrom } from '../lib/coaching';
 import { FEELINGS, FullPlan, ITEMS, MEALS, VIDEO_KINDS, cleanDays, cleanTime, clientsUsing, inUse, isDate, myPlans, plusDays, tasksFor, videoId, visibleTo } from '../lib/plans';
+import { feePaused } from '../lib/payments';
 import { pushNotice } from '../lib/syswisePush';
 
 const MAX_DAYS = 366;
@@ -179,6 +180,8 @@ function datesFrom(b: any, today: string, earliest = plusDays(today, -7)): { sta
 /** Sends one plan to several clients. `days` on a client replaces the shared weekdays, item by item. */
 export const sendPlan = async (req: AuthRequest, res: Response) => {
     const trainerId = me(req);
+    const paused = await feePaused(trainerId);
+    if (paused) return fail(res, 402, paused);
     const today = todayFrom(req.body?.today);
     const items = await itemsFrom(trainerId, req.body?.items);
     if (typeof items === 'string') return fail(res, 400, items);

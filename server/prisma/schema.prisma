@@ -255,12 +255,20 @@ model Trainer {
   hours          Json? // when clients can ask for sessions: { "1": [["06:00", "10:00"]] }, 1 = Monday. Empty means no requests
   daysOff        String[] @default([]) // single dates closed to requests
 
+  // Where clients pay them
+  payBank    String?
+  payName    String?
+  payAccount String?
+  payBranch  String?
+  payQrId    String? // a PayImage
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   clients   TrainerClient[]
   mealPlans MealPlan[]
   videos    TrainerVideo[]
+  bills     TrainerBill[]
 }
 
 // One row per trainer and client. The client decides what is shared; nothing is until they accept.
@@ -275,6 +283,7 @@ model TrainerClient {
   message         String?
   goal            String?
   monthlyFee      Int? // LKR, paid straight to the trainer
+  dueDay          Int? // day of the month it is due. Empty means the day they started
   workoutsPerWeek Int?
   shareWorkouts   Boolean   @default(false)
   shareMeals      Boolean   @default(false)
@@ -291,6 +300,7 @@ model TrainerClient {
   notes    TrainerNote[]
   plans    ClientPlan[]
   sessions TrainingSession[]
+  months   TrainingMonth[]
 
   @@unique([trainerId, clientId])
   @@index([clientId, status])
@@ -327,6 +337,85 @@ model TrainingSession {
 
   @@index([linkId, date])
   @@index([date, status])
+}
+
+// ─── PAYMENTS ────────────────────────────────────────────────────────────────
+
+// What a client owes their trainer for one month, at the fee it had then.
+model TrainingMonth {
+  id         String        @id @default(uuid())
+  linkId     String
+  link       TrainerClient @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  month      String // yyyy-MM
+  amount     Int // LKR. 0 means not charged
+  dueDate    String
+  remindedAt DateTime?
+  createdAt  DateTime      @default(now())
+
+  payments ClientPayment[]
+
+  @@unique([linkId, month])
+}
+
+// Money that went straight to the trainer. Nothing passes through HealthWise.
+model ClientPayment {
+  id        String        @id @default(uuid())
+  monthId   String
+  month     TrainingMonth @relation(fields: [monthId], references: [id], onDelete: Cascade)
+  amount    Int
+  method    String // qr, bank, cash
+  status    String // sent (the client says so), received, refused
+  paidOn    String
+  reason    String? // why it was refused
+  slipId    String? // a PayImage
+  byTrainer Boolean       @default(false)
+  createdAt DateTime      @default(now())
+  decidedAt DateTime?
+
+  @@index([monthId, status])
+}
+
+// What a trainer owes Pickiti for one month of HealthWise, after the free months.
+model TrainerBill {
+  id        String    @id @default(uuid())
+  trainerId Int
+  trainer   Trainer   @relation(fields: [trainerId], references: [userId], onDelete: Cascade)
+  from      String // first day of the month it covers
+  clients   Int
+  amount    Int
+  status    String // due, sent, paid, refused
+  reason    String?
+  slipId    String? // a PayImage. One slip can pay several bills
+  sentAt    DateTime?
+  paidAt    DateTime?
+  decidedBy Int?
+  createdAt DateTime  @default(now())
+
+  @@unique([trainerId, from])
+  @@index([status])
+}
+
+// Where trainers pay that fee. One row.
+model PlatformPay {
+  id         Int      @id
+  payBank    String?
+  payName    String?
+  payAccount String?
+  payBranch  String?
+  payQrId    String?
+  since      DateTime @default(now())
+}
+
+// Payment slips (kept six months) and LankaQR pictures. Only sent to the people on that payment.
+model PayImage {
+  id        String   @id @default(uuid())
+  userId    Int
+  kind      String // slip, qr
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([kind, createdAt])
 }
 
 // ─── PLANS A TRAINER SENDS ───────────────────────────────────────────────────

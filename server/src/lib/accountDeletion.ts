@@ -44,6 +44,7 @@ export async function purgeUser(userId: number): Promise<void> {
         }
         await tx.trainerClient.deleteMany({ where: { clientId: userId } }); // the trainer's notes about them cascade
         await tx.trainer.deleteMany({ where: { userId } }); // their client list, meal plans and videos cascade
+        await tx.payImage.deleteMany({ where: { userId } }); // their slips and LankaQR
         await tx.settings.deleteMany({ where: { userId } });
         await tx.session.deleteMany({ where: { userId } });
     });
