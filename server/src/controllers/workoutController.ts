@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware';
 import prisma from '../prisma';
+import { clientsUsing, inUse } from '../lib/plans';
 
 // ─── WORKOUT PLANS ────────────────────────────────────────────────────────────
 
@@ -90,6 +91,8 @@ export const deleteWorkoutPlan = async (req: AuthRequest, res: Response) => {
     const userId = req.user!.userId;
     const existing = await prisma.workoutPlan.findFirst({ where: { id: req.params.id, userId } });
     if (!existing) { res.status(404).json({ error: 'Plan not found' }); return; }
+    const clients = await clientsUsing({ workoutPlanId: req.params.id });
+    if (clients) { res.status(409).json({ error: inUse('workout', clients) }); return; }
     await prisma.workoutPlan.delete({ where: { id: req.params.id } });
     res.json({ success: true });
 };

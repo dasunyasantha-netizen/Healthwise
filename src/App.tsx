@@ -21,6 +21,10 @@ import { claims } from './services/supportAccess';
 import type { Coaching } from './coach/parts';
 import Clients from './coach/Clients';
 import ClientPage from './coach/ClientPage';
+import Plans from './coach/Plans';
+import Videos from './coach/Videos';
+import MyPlanPage, { TodayPlan } from './coach/MyPlan';
+import type { Task } from './coach/planParts';
 import You, { Invitation, InviteBanner } from './coach/You';
 import SupportPage, { SupportFrame } from './coach/Support';
 
@@ -41,9 +45,11 @@ export default function App() {
     const [coaching, setCoaching] = useState<Coaching | null>(null);
     const [area, setAreaState] = useState<Area>('health');
     const [openId, setOpenId] = useState('');   // the client or invitation on screen
+    const [planStart, setPlanStart] = useState<{ clientId?: string; planId?: string } | null>(null);   // what Plans opens with
+    const [task, setTask] = useState<Task | null>(null);   // the part of my plan to open
     const [arrival] = useState(() => new URLSearchParams(window.location.search).get('open'));   // from a notification
 
-    const ivory = wide || area === 'clients' || ['you', 'invite', 'support'].includes(view);
+    const ivory = wide || area === 'clients' || ['you', 'invite', 'support', 'plan'].includes(view);
     useLayoutEffect(() => { document.documentElement.classList.toggle('ivory', ivory); }, [ivory]);
 
     const loadCoaching = useCallback(() => api.coaching.get().then((c: Coaching) => { setCoaching(c); return c; }).catch(() => null), []);
@@ -61,6 +67,7 @@ export default function App() {
             const invite = c.trainers.find(t => t.status === 'invited');
             if (arrival) window.history.replaceState({}, '', window.location.pathname);
             if (arrival === 'invite' && invite) { setOpenId(invite.id); setView('invite'); }
+            else if (arrival === 'plan') setView('plan');
             else if (c.trainer?.active && (arrival === 'clients' || (!arrival && localStorage.getItem(AREA_KEY) === 'clients'))) goArea('clients');
         });
     }, [token]);
@@ -155,7 +162,7 @@ export default function App() {
     const handleViewChange = (v: ViewMode, next?: string) => {
         setAction(next);
         setView(v);
-        if (wide || v === 'you' || v === 'invite' || v === 'support' || v.startsWith('coach')) window.scrollTo(0, 0);
+        if (wide || v === 'you' || v === 'invite' || v === 'support' || v === 'plan' || v.startsWith('coach')) window.scrollTo(0, 0);
     };
 
     if (loading) {
@@ -180,18 +187,23 @@ export default function App() {
     const invite = invites.find(t => t.id === openId);
     const trainer = coaching?.trainer?.active ? coaching.trainer : null;
     const openInvite = (id: string) => { setOpenId(id); handleViewChange('invite'); };
+    const openPlans = (start: { clientId?: string; planId?: string }) => { setPlanStart(start); handleViewChange('coach-plans'); };
     const reloadCoaching = () => loadCoaching().then(c => { if (c && !c.trainer?.active && area === 'clients') { setAreaState('health'); localStorage.setItem(AREA_KEY, 'health'); } });
 
     const screen = (
         <>
             {view === 'dashboard' && invites.length > 0 && <div className="c-invites"><InviteBanner invites={invites} onOpen={openInvite} /></div>}
+            {view === 'dashboard' && coaching?.trainers.some(t => t.status === 'active') && <TodayPlan onOpen={t => { setTask(t ?? null); handleViewChange('plan'); }} />}
+            {view === 'plan' && <MyPlanPage open={task} onBack={() => { setTask(null); handleViewChange('dashboard'); }} onStarted={() => { setTask(null); handleViewChange('workouts'); }} />}
             {(view === 'you' || (view === 'invite' && !invite)) && <You user={user} coaching={coaching} superuser={!!claims()?.superuser} onReload={reloadCoaching} onInvite={openInvite}
                 onClients={() => goArea('clients')} onSupport={() => handleViewChange('support')} onLogout={logout} />}
             {view === 'invite' && invite && <Invitation invite={invite} onBack={() => handleViewChange('you')} onDone={() => { handleViewChange('you'); loadCoaching(); }} />}
             {view === 'support' && <SupportPage onBack={() => handleViewChange('you')} />}
             {(view === 'coach-today' || view === 'coach-clients') && <Clients key={view} page={view === 'coach-today' ? 'today' : 'clients'} trainerName={trainer?.name ?? user.name}
-                onOpen={id => { setOpenId(id); handleViewChange('coach-client'); }} onPage={() => handleViewChange('coach-clients')} />}
-            {view === 'coach-client' && <ClientPage id={openId} onBack={() => handleViewChange('coach-clients')} />}
+                onOpen={id => { setOpenId(id); handleViewChange('coach-client'); }} onPage={() => handleViewChange('coach-clients')} onPlan={clientId => openPlans({ clientId })} />}
+            {view === 'coach-plans' && <Plans start={planStart} onStarted={() => setPlanStart(null)} />}
+            {view === 'coach-videos' && <Videos />}
+            {view === 'coach-client' && <ClientPage id={openId} onBack={() => handleViewChange('coach-clients')} onPlan={openPlans} />}
             {view === 'dashboard'    && <Dashboard data={dashboard} loading={dashLoading} userName={user.name} onRefresh={loadDashboard} onNavigate={handleViewChange} />}
             {view === 'workouts'     && <WorkoutsView action={action} />}
             {view === 'meals'        && <MealsView action={action} />}

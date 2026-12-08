@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { format } from 'date-fns';
+import { addDays, format } from 'date-fns';
 import { Bell, ChevronRight, Dumbbell, EyeOff, Search, TriangleAlert, UserPlus, Users, X } from 'lucide-react';
 import { api } from '../services/api';
 import { confirmDialog, notifyDialog } from '../components/ConfirmDialog';
 import { Card, Empty, iso, PageHead, plural, Seg, Stat } from '../wide/ui';
 import { AddClient } from './ClientForms';
+import { dayMonth } from './planParts';
 import { ago, Client, ClientList, Face, first, WorkoutBar } from './parts';
 
 export async function remind(client: Client): Promise<boolean> {
@@ -36,8 +37,8 @@ function Waiting({ clients, canRemind, reload }: { clients: Client[]; canRemind:
     );
 }
 
-export default function Clients({ page, trainerName, onOpen, onPage }: {
-    page: 'today' | 'clients'; trainerName: string; onOpen: (id: string) => void; onPage: (p: 'clients') => void;
+export default function Clients({ page, trainerName, onOpen, onPage, onPlan }: {
+    page: 'today' | 'clients'; trainerName: string; onOpen: (id: string) => void; onPage: (p: 'clients') => void; onPlan: (clientId: string) => void;
 }) {
     const [data, setData] = useState<ClientList | null>(null);
     const [problem, setProblem] = useState('');
@@ -53,6 +54,7 @@ export default function Clients({ page, trainerName, onOpen, onPage }: {
     const clients = data?.clients.filter(c => c.status === 'active') ?? [];
     const waiting = data?.clients.filter(c => c.status === 'invited') ?? [];
     const attention = clients.filter(c => c.workouts?.attention);
+    const renew = clients.filter(c => !c.planEnds || c.planEnds <= iso(addDays(new Date(), 7))).sort((a, b) => (a.planEnds ?? '').localeCompare(b.planEnds ?? ''));
     const withTarget = clients.filter(c => c.workouts?.target);
     const done = (withTarget.length ? withTarget : clients).reduce((n, c) => n + (c.workouts?.lastWeek ?? 0), 0);
     const target = withTarget.reduce((n, c) => n + c.workouts!.target!, 0);
@@ -100,6 +102,18 @@ export default function Clients({ page, trainerName, onOpen, onPage }: {
                                     </div>
                                 ))}
                             </Card>
+                            {renew.length > 0 && (
+                                <Card title="Need a plan" sub="None yet, or ending within a week">
+                                    {renew.slice(0, 6).map(c => (
+                                        <div key={c.id} className="w-line">
+                                            <button className="c-open" onClick={() => onOpen(c.id)}><Face name={c.name} size={40} />
+                                                <span className="w-grow"><span className="c-strong">{c.name}</span><span className="w-sub" style={{ display: 'block' }}>{c.planEnds ? `Ends ${dayMonth(c.planEnds)}` : 'No plan yet'}</span></span></button>
+                                            <button className="w-btn" onClick={() => onPlan(c.id)}>Send a plan</button>
+                                        </div>
+                                    ))}
+                                    {renew.length > 6 && <p className="w-sub" style={{ paddingTop: 12 }}>And {renew.length - 6} more</p>}
+                                </Card>
+                            )}
                             <Waiting clients={waiting} canRemind={data.canRemind} reload={load} />
                         </div>
                         <Card title="Latest workouts" sub="From clients who share them">

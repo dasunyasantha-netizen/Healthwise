@@ -20,6 +20,7 @@ export interface Coaching { trainer: Trainer | null; feePerClient: number; freeM
 export interface Client {
     id: string; name: string; phone: string; status: 'invited' | 'active'; goal: string | null; monthlyFee: number | null; workoutsPerWeek: number | null;
     message: string | null; invitedAt: string; remindedAt: string | null; since: string | null; shares: Shares;
+    planEnds: string | null;
     workouts: { lastWeek: number; target: number | null; weeks: boolean[]; lastWorkout: string | null; attention: string | null } | null;
 }
 

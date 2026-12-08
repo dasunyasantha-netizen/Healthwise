@@ -601,12 +601,13 @@ function ExerciseDetailModal({ exercise, onClose }: { exercise: Exercise; onClos
 
 // ─── WORKOUT PLAN BUILDER ─────────────────────────────────────────────────────
 
-function WorkoutPlanBuilder({ onClose, onSaved, editing }: { onClose: () => void; onSaved: () => void; editing?: WorkoutPlan }) {
+/** `forClients`: opened from a trainer's Plans, where the weekdays are chosen later. */
+export function WorkoutPlanBuilder({ onClose, onSaved, editing, forClients }: { onClose: () => void; onSaved: () => void; editing?: WorkoutPlan; forClients?: boolean }) {
     const [exercises, setExercises] = useState<Exercise[]>([]);
     const [selected, setSelected] = useState<{ exercise: Exercise; targetSets: number; targetReps: number; targetWeight: number; targetTimeSeconds: number; restSeconds: number }[]>([]);
     const [name, setName] = useState(editing?.name ?? '');
     const [date, setDate] = useState(editing?.date ?? format(new Date(), 'yyyy-MM-dd'));
-    const [isTemplate, setIsTemplate] = useState(editing?.isTemplate ?? false);
+    const [isTemplate, setIsTemplate] = useState(editing?.isTemplate ?? !!forClients);
     const [search, setSearch] = useState('');
     const [saving, setSaving] = useState(false);
     const [step, setStep] = useState<'info' | 'exercises'>('info');
@@ -729,11 +730,11 @@ function WorkoutPlanBuilder({ onClose, onSaved, editing }: { onClose: () => void
                             <label className="label">Plan Name</label>
                             <input className="input" placeholder="e.g. Push Day, Leg Day" value={name} onChange={e => setName(e.target.value)} />
                         </div>
-                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        {!forClients && <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                             <input type="checkbox" id="tmpl" checked={isTemplate} onChange={e => setIsTemplate(e.target.checked)} style={{ width: 16, height: 16 }} />
                             <label htmlFor="tmpl" style={{ fontSize: '0.9rem', fontWeight: 600 }}>Save as template (reusable)</label>
-                        </div>
-                        {!isTemplate && (
+                        </div>}
+                        {!isTemplate && !forClients && (
                             <div className="form-group">
                                 <label className="label">Workout Date</label>
                                 <DatePicker value={date} onChange={v => v && setDate(v)} />
@@ -1546,6 +1547,8 @@ function DayStrip({ selectedDate, onSelect }: { selectedDate: string; onSelect: 
 // ─── MAIN WORKOUTS VIEW ───────────────────────────────────────────────────────
 
 export default function WorkoutsView({ action }: { action?: string }) {
+    // A trainer can't delete a workout their clients are following
+    const deletePlan = (id: string) => api.workouts.plans.delete(id).then(() => load()).catch((e: Error) => notifyDialog({ title: "Can't delete it yet", message: e.message }));
     const wide = useWide();
     const [tab, setTab] = useState<Tab>('today');
     const [plans, setPlans] = useState<WorkoutPlan[]>([]);
@@ -1810,8 +1813,7 @@ export default function WorkoutsView({ action }: { action?: string }) {
                 onEditPlan={p => { setEditingPlan(p); setShowBuilder(true); }}
                 onDeletePlan={async p => {
                     if (!await confirmDialog({ title: 'Delete this plan?', message: "This can't be undone.", confirmLabel: 'Delete', tone: 'danger', icon: <Trash2 size={22} /> })) return;
-                    await api.workouts.plans.delete(p.id);
-                    load();
+                    deletePlan(p.id);
                 }}
                 onNotes={setNotesModal} newExercise={newExerciseForm} newExerciseOpen={showLibraryNewEx} setNewExerciseOpen={setShowLibraryNewEx}
                 Timer={ExerciseTimer} groupOf={getMajorGroup}
@@ -2027,7 +2029,7 @@ export default function WorkoutsView({ action }: { action?: string }) {
                                                 title: 'Delete this plan?', message: "This can't be undone.",
                                                 confirmLabel: 'Delete', tone: 'danger', icon: <Trash2 size={22} />,
                                             });
-                                            if (ok) { await api.workouts.plans.delete(p.id); load(); }
+                                            if (ok) deletePlan(p.id);
                                         }}>
                                             <Trash2 size={14} color="var(--color-text-3)" />
                                         </button>

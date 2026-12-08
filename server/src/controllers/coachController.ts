@@ -4,6 +4,7 @@ import { addMonths, format, parseISO, subDays } from 'date-fns';
 import prisma from '../prisma';
 import type { AuthRequest } from '../middleware/authMiddleware';
 import { FEE_PER_CLIENT, FREE_MONTHS, NO_SHARES, cleanInt, cleanText, shareData, sharesOf, summarise, todayFrom } from '../lib/coaching';
+import { endLinks } from '../lib/plans';
 import { canPush, pushNotice } from '../lib/syswisePush';
 
 const syswiseApi = () => (process.env.SYSWISE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
@@ -75,10 +76,8 @@ export const saveTrainer = async (req: AuthRequest, res: Response) => {
 
 export const stopTraining = async (req: AuthRequest, res: Response) => {
     const userId = me(req);
-    await prisma.$transaction([
-        prisma.trainerClient.updateMany({ where: { trainerId: userId, status: { in: ['invited', 'active'] } }, data: { status: 'ended', endedAt: new Date(), ...NO_SHARES } }),
-        prisma.trainer.updateMany({ where: { userId }, data: { active: false } }),
-    ]);
+    await endLinks({ trainerId: userId, status: { in: ['invited', 'active'] } });
+    await prisma.trainer.updateMany({ where: { userId }, data: { active: false } });
     res.json({ ok: true });
 };
 
@@ -124,6 +123,7 @@ export const listClients = async (req: AuthRequest, res: Response) => {
     const today = todayFrom(req.query.today);
     const links = await prisma.trainerClient.findMany({ where: { trainerId: me(req), status: { in: ['invited', 'active'] } }, orderBy: { clientName: 'asc' } });
     const clients = await withWorkouts(links, today);
+    const plans = await prisma.clientPlan.groupBy({ by: ['linkId'], where: { linkId: { in: links.map(l => l.id) }, status: 'active', endDate: { gte: today } }, _max: { endDate: true } });
     const sharing = links.filter(l => l.status === 'active' && l.shareWorkouts);
     const latest = sharing.length ? await prisma.workoutSession.findMany({
         where: { userId: { in: sharing.map(l => l.clientId) }, status: 'completed', date: { gte: day(subDays(parseISO(today), 14)) } },
@@ -131,7 +131,7 @@ export const listClients = async (req: AuthRequest, res: Response) => {
         select: { id: true, userId: true, date: true, workoutPlan: { select: { name: true } }, exerciseLogs: { select: { _count: { select: { sets: true } } } } },
     }) : [];
     res.json({
-        clients,
+        clients: clients.map(c => ({ ...c, planEnds: plans.find(p => p.linkId === c.id)?._max.endDate ?? null })),
         canRemind: canPush(),
         recent: latest.map(s => {
             const link = sharing.find(l => l.clientId === s.userId)!;
@@ -205,7 +205,7 @@ export const updateClient = async (req: AuthRequest, res: Response) => {
 export const removeClient = async (req: AuthRequest, res: Response) => {
     const link = await ownLink(req, res, 'trainerId', ['invited', 'active']);
     if (!link) return;
-    await prisma.trainerClient.update({ where: { id: link.id }, data: { status: 'ended', endedAt: new Date(), ...NO_SHARES } });
+    await endLinks({ id: link.id });
     res.json({ ok: true });
 };
 
@@ -300,6 +300,6 @@ export const updateShares = async (req: AuthRequest, res: Response) => {
 export const leaveTrainer = async (req: AuthRequest, res: Response) => {
     const link = await ownLink(req, res, 'clientId', ['active']);
     if (!link) return;
-    await prisma.trainerClient.update({ where: { id: link.id }, data: { status: 'ended', endedAt: new Date(), ...NO_SHARES } });
+    await endLinks({ id: link.id });
     res.json({ ok: true });
 };

@@ -202,4 +202,4 @@ export interface DashboardData {
 }
 
 export type ViewMode = 'dashboard' | 'workouts' | 'meals' | 'habits' | 'measurements' | 'calendar'
-    | 'you' | 'invite' | 'support' | 'coach-today' | 'coach-clients' | 'coach-client';
+    | 'you' | 'invite' | 'support' | 'coach-today' | 'coach-clients' | 'coach-client' | 'coach-plans' | 'coach-videos' | 'plan';

@@ -7,7 +7,9 @@ import { Card, clock, dayTitle, Empty, HUE, iso, PageHead, plural, Seg, TrendCha
 import { Change } from '../wide/HomeWide';
 import { remind } from './Clients';
 import { EditClient } from './ClientForms';
-import { Client, first, lkr, SHARES } from './parts';
+import { dayMonth, SentPlan } from './planParts';
+import { PlanRows, stopPlan } from './Plans';
+import { ago, Client, first, lkr, SHARES } from './parts';
 
 interface SetRow { id: string; weight: number | null; reps: number | null; timeSeconds: number | null; completed: boolean }
 interface Workout {
@@ -184,7 +186,35 @@ function Notes({ clientId, notes, onChange }: { clientId: string; notes: Note[];
 
 type Tab = 'overview' | 'workouts' | 'meals' | 'habits' | 'vitals';
 
-export default function ClientPage({ id, onBack }: { id: string; onBack: () => void }) {
+type OnPlan = (start: { clientId?: string; planId?: string }) => void;
+interface Progress { plans: SentPlan[]; days: { date: string; due: number; done: number }[]; feelings: { date: string; title: string; feeling: string }[]; hidden: string[] }
+
+/** What they are following, and how the last two weeks went. */
+function PlanCard({ clientId, name, onPlan }: { clientId: string; name: string; onPlan: OnPlan }) {
+    const [p, setP] = useState<Progress | null>(null);
+    const load = () => { api.coaching.progress(clientId, iso(new Date())).then(setP).catch(() => {}); };
+    useEffect(load, [clientId]);
+    if (!p) return null;
+    const due = p.days.reduce((n, d) => n + d.due, 0);
+    const done = p.days.reduce((n, d) => n + d.done, 0);
+    return (
+        <Card title="Plan" sub={p.plans.map(x => (x.startDate > iso(new Date()) ? `Starts ${dayMonth(x.startDate)}` : `Until ${dayMonth(x.endDate)}`)).join('. ') || 'Nothing sent yet'}>
+            {p.plans.map(x => (
+                <div key={x.id} className="p-plan"><PlanRows items={x.items} />
+                    <div className="p-foot"><button className="w-btn grow" onClick={() => onPlan({ planId: x.id })}>Change</button><button className="w-btn c-quiet" onClick={() => stopPlan(x).then(ok => ok && load())}>Stop</button></div></div>
+            ))}
+            {!p.plans.length && <button className="w-btn primary" style={{ width: '100%' }} onClick={() => onPlan({ clientId })}>Send a plan</button>}
+            {due > 0 && (
+                <div className="p-fortnight"><div><span>Last 14 days</span><b>{done} of {due} done</b></div>
+                    <div className="p-bars">{p.days.map(d => <i key={d.date} title={`${format(parseISO(d.date), 'EEEE d MMMM')}: ${d.due ? `${d.done} of ${d.due}` : 'nothing planned'}`} className={d.due ? '' : 'off'}><u style={{ height: `${d.due ? (d.done / d.due) * 100 : 0}%` }} /></i>)}</div></div>
+            )}
+            {p.feelings.length > 0 && <div className="p-felt">{p.feelings.slice(0, 3).map(f => <p key={f.date + f.title} className="w-sub">Felt {f.feeling} after {f.title}, {ago(f.date)}</p>)}</div>}
+            {p.plans.length > 0 && p.hidden.length > 0 && <p className="w-sub" style={{ marginTop: 12 }}>{first(name)} doesn't share {p.hidden.join(' or ')}, so those aren't counted.</p>}
+        </Card>
+    );
+}
+
+export default function ClientPage({ id, onBack, onPlan }: { id: string; onBack: () => void; onPlan: OnPlan }) {
     const [d, setD] = useState<Detail | null>(null);
     const [problem, setProblem] = useState('');
     const [tab, setTab] = useState<Tab>('overview');
@@ -239,7 +269,8 @@ export default function ClientPage({ id, onBack }: { id: string; onBack: () => v
                         {d.workouts && <Workouts list={d.workouts} limit={4} />}
                     </div>
                     <div className="w-col">
-                        <Card title="Plan" side={<button className="w-link" onClick={() => setEditing(true)}>Edit</button>}>
+                        <PlanCard clientId={id} name={c.name} onPlan={onPlan} />
+                        <Card title="Details" side={<button className="w-link" onClick={() => setEditing(true)}>Edit</button>}>
                             <div className="w-line"><div className="w-grow w-sub" style={{ margin: 0 }}>Workouts a week</div><div className="c-strong">{c.workoutsPerWeek ?? 'Not set'}</div></div>
                             <div className="w-line"><div className="w-grow w-sub" style={{ margin: 0 }}>Fee a month</div><div className="c-strong">{c.monthlyFee ? lkr(c.monthlyFee) : 'Not set'}</div></div>
                         </Card>

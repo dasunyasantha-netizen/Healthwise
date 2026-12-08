@@ -77,6 +77,7 @@ model WorkoutPlan {
 
   exercises WorkoutPlanExercise[]
   sessions  WorkoutSession[]
+  planItems ClientPlanItem[]
 }
 
 model WorkoutPlanExercise {
@@ -250,7 +251,9 @@ model Trainer {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  clients TrainerClient[]
+  clients   TrainerClient[]
+  mealPlans MealPlan[]
+  videos    TrainerVideo[]
 }
 
 // One row per trainer and client. The client decides what is shared; nothing is until they accept.
@@ -279,6 +282,7 @@ model TrainerClient {
   updatedAt       DateTime  @updatedAt
 
   notes TrainerNote[]
+  plans ClientPlan[]
 
   @@unique([trainerId, clientId])
   @@index([clientId, status])
@@ -293,4 +297,104 @@ model TrainerNote {
   createdAt DateTime      @default(now())
 
   @@index([linkId])
+}
+
+// ─── PLANS A TRAINER SENDS ───────────────────────────────────────────────────
+
+// A YouTube link. The video itself stays on YouTube; we never store video files.
+model TrainerVideo {
+  id        String   @id @default(uuid())
+  trainerId Int
+  trainer   Trainer  @relation(fields: [trainerId], references: [userId], onDelete: Cascade)
+  youtubeId String
+  title     String
+  kind      String // workout, stretch, meditation
+  minutes   Int?
+  note      String?
+  createdAt DateTime @default(now())
+
+  planItems ClientPlanItem[]
+
+  @@unique([trainerId, youtubeId])
+}
+
+model MealPlan {
+  id        String   @id @default(uuid())
+  trainerId Int
+  trainer   Trainer  @relation(fields: [trainerId], references: [userId], onDelete: Cascade)
+  name      String
+  note      String? // shown to clients
+  calories  Int? // daily targets
+  protein   Int?
+  carbs     Int?
+  fat       Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  meals     MealPlanMeal[]
+  planItems ClientPlanItem[]
+
+  @@index([trainerId])
+}
+
+model MealPlanMeal {
+  id         String   @id @default(uuid())
+  mealPlanId String
+  mealPlan   MealPlan @relation(fields: [mealPlanId], references: [id], onDelete: Cascade)
+  weekday    Int // 1 = Monday
+  mealType   String // breakfast, lunch, snack, dinner
+  food       String
+  calories   Int?
+
+  @@unique([mealPlanId, weekday, mealType])
+}
+
+// What one client follows, repeating each week from the start date to the end date
+model ClientPlan {
+  id        String        @id @default(uuid())
+  linkId    String
+  link      TrainerClient @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  startDate String
+  endDate   String
+  status    String        @default("active") // active, stopped
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  items ClientPlanItem[]
+
+  @@index([linkId, status])
+}
+
+// One workout, meal plan or video, on these weekdays
+model ClientPlanItem {
+  id            String        @id @default(uuid())
+  planId        String
+  plan          ClientPlan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  workoutPlanId String?
+  workoutPlan   WorkoutPlan?  @relation(fields: [workoutPlanId], references: [id], onDelete: Cascade)
+  mealPlanId    String?
+  mealPlan      MealPlan?     @relation(fields: [mealPlanId], references: [id], onDelete: Cascade)
+  videoId       String?
+  video         TrainerVideo? @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  days          Int[] // 1 = Monday
+  time          String? // HH:mm
+  orderIndex    Int           @default(0)
+
+  ticks PlanTick[]
+
+  @@index([planId])
+}
+
+// Something the client did
+model PlanTick {
+  id        String         @id @default(uuid())
+  itemId    String
+  item      ClientPlanItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  date      String
+  mealType  String         @default("") // only for meals
+  feeling   String? // tense, okay, calm
+  mealLogId String? // the meal this added to the client's own log
+  createdAt DateTime       @default(now())
+
+  @@unique([itemId, date, mealType])
 }

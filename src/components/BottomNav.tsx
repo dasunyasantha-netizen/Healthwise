@@ -1,4 +1,4 @@
-import { LayoutDashboard, Dumbbell, UtensilsCrossed, Flame, Ruler, CalendarDays, Sun, Users } from 'lucide-react';
+import { LayoutDashboard, Dumbbell, UtensilsCrossed, Flame, Ruler, CalendarDays, Sun, Users, ClipboardList, CirclePlay } from 'lucide-react';
 import { ViewMode } from '../types';
 
 export const TABS: { id: ViewMode; label: string; icon: React.ElementType }[] = [
@@ -13,6 +13,8 @@ export const TABS: { id: ViewMode; label: string; icon: React.ElementType }[] = 
 export const COACH_TABS: typeof TABS = [
     { id: 'coach-today',   label: 'Today',   icon: Sun },
     { id: 'coach-clients', label: 'Clients', icon: Users },
+    { id: 'coach-plans',   label: 'Plans',   icon: ClipboardList },
+    { id: 'coach-videos',  label: 'Videos',  icon: CirclePlay },
 ];
 
 interface Props {
