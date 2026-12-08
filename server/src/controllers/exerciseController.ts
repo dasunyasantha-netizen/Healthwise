@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware';
 import prisma from '../prisma';
+import { listOf, orNull, pick, text } from '../lib/fields';
 
 export const getExercises = async (req: AuthRequest, res: Response) => {
     const userId = req.user!.userId;
@@ -75,10 +76,12 @@ export const updateExercise = async (req: AuthRequest, res: Response) => {
     });
     if (!existing) { res.status(404).json({ error: 'Exercise not found or not editable' }); return; }
 
-    const exercise = await prisma.exercise.update({
-        where: { id },
-        data: req.body
+    const data = pick(res, req.body, {
+        name: text, category: text, primaryMuscle: text, secondaryMuscles: listOf(text), bodyPartFocus: text, equipment: text, trackingType: text,
+        demoVideoUrl: orNull(text), sourceUrl: orNull(text), instructions: orNull(text), safetyNotes: orNull(text),
     });
+    if (!data) return;
+    const exercise = await prisma.exercise.update({ where: { id }, data });
     res.json(exercise);
 };
 

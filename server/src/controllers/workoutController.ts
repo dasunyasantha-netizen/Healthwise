@@ -2,6 +2,27 @@ import { Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware';
 import prisma from '../prisma';
 import { clientsUsing, inUse } from '../lib/plans';
+import { bool, day, int, moment, num, oneOf, orNull, pick, text } from '../lib/fields';
+
+/** Someone's own workouts, and those in a plan their trainer sent them. */
+const usablePlan = (userId: number) => ({ OR: [{ userId }, { planItems: { some: { plan: { status: 'active', link: { clientId: userId, status: 'active' } } } } }] });
+
+/** The library, their own exercises, and those in workouts they can use or have already started. */
+async function canUseExercises(userId: number, ids: unknown[]): Promise<boolean> {
+    if (!ids.every(text)) return false;
+    const unique = [...new Set(ids as string[])];
+    const found = await prisma.exercise.count({
+        where: {
+            id: { in: unique },
+            OR: [{ isSystem: true }, { createdByUserId: userId }, { workoutPlanExercises: { some: { workoutPlan: { OR: [usablePlan(userId), { sessions: { some: { userId } } }] } } } }],
+        },
+    });
+    return found === unique.length;
+}
+
+/** The exercises sent with a workout, if there are any, are a list this person can use. */
+const exercisesOk = async (userId: number, exercises: any) =>
+    !exercises || (Array.isArray(exercises) && await canUseExercises(userId, exercises.map(e => e?.exerciseId)));
 
 // ─── WORKOUT PLANS ────────────────────────────────────────────────────────────
 
@@ -28,6 +49,7 @@ export const getWorkoutPlan = async (req: AuthRequest, res: Response) => {
 export const createWorkoutPlan = async (req: AuthRequest, res: Response) => {
     const userId = req.user!.userId;
     const { name, date, isTemplate, notes, exercises } = req.body;
+    if (!await exercisesOk(userId, exercises)) { res.status(400).json({ error: 'Exercise not found' }); return; }
 
     const plan = await prisma.workoutPlan.create({
         data: {
@@ -60,6 +82,7 @@ export const updateWorkoutPlan = async (req: AuthRequest, res: Response) => {
 
     const existing = await prisma.workoutPlan.findFirst({ where: { id, userId } });
     if (!existing) { res.status(404).json({ error: 'Plan not found' }); return; }
+    if (!await exercisesOk(userId, exercises)) { res.status(400).json({ error: 'Exercise not found' }); return; }
 
     if (exercises !== undefined) {
         await prisma.workoutPlanExercise.deleteMany({ where: { workoutPlanId: id } });
@@ -161,7 +184,10 @@ export const getWorkoutSessionByDate = async (req: AuthRequest, res: Response) =
 
 export const createWorkoutSession = async (req: AuthRequest, res: Response) => {
     const userId = req.user!.userId;
-    const { workoutPlanId, date, notes } = req.body;
+    const data = pick(res, req.body, { workoutPlanId: orNull(text), date: orNull(day), notes: orNull(text) });
+    if (!data) return;
+    const { workoutPlanId, date, notes } = data;
+    if (workoutPlanId && !await prisma.workoutPlan.findFirst({ where: { id: workoutPlanId, ...usablePlan(userId) } })) { res.status(404).json({ error: 'Plan not found' }); return; }
 
     const session = await prisma.workoutSession.create({
         data: {
@@ -181,9 +207,11 @@ export const updateWorkoutSession = async (req: AuthRequest, res: Response) => {
     const existing = await prisma.workoutSession.findFirst({ where: { id: req.params.id, userId } });
     if (!existing) { res.status(404).json({ error: 'Session not found' }); return; }
 
+    const data = pick(res, req.body, { date: day, status: oneOf('planned', 'in_progress', 'completed', 'skipped'), endedAt: orNull(moment), notes: orNull(text) });
+    if (!data) return;
     const session = await prisma.workoutSession.update({
         where: { id: req.params.id },
-        data: req.body,
+        data,
         include: { exerciseLogs: { include: { exercise: true, sets: true } } }
     });
     res.json(session);
@@ -219,7 +247,10 @@ export const addExerciseLog = async (req: AuthRequest, res: Response) => {
     const session = await prisma.workoutSession.findFirst({ where: { id: sessionId, userId } });
     if (!session) { res.status(404).json({ error: 'Session not found' }); return; }
 
-    const { exerciseId, orderIndex, notes } = req.body;
+    const data = pick(res, req.body, { exerciseId: text, orderIndex: orNull(int), notes: orNull(text) }, ['exerciseId']);
+    if (!data) return;
+    const { exerciseId, orderIndex, notes } = data;
+    if (!await canUseExercises(userId, [exerciseId])) { res.status(404).json({ error: 'Exercise not found' }); return; }
     const log = await prisma.workoutExerciseLog.create({
         data: { workoutSessionId: sessionId, exerciseId, orderIndex: orderIndex || 0, notes },
         include: { exercise: true, sets: true }
@@ -235,15 +266,19 @@ export const updateExerciseLog = async (req: AuthRequest, res: Response) => {
     });
     if (!log || log.workoutSession.userId !== userId) { res.status(404).json({ error: 'Log not found' }); return; }
 
+    const data = pick(res, req.body, { orderIndex: int, completed: bool, actualTimeSeconds: orNull(int), notes: orNull(text) });
+    if (!data) return;
     const updated = await prisma.workoutExerciseLog.update({
         where: { id: req.params.id },
-        data: req.body,
+        data,
         include: { exercise: true, sets: true }
     });
     res.json(updated);
 };
 
 // ─── SET LOGS ─────────────────────────────────────────────────────────────────
+
+const SET_FIELDS = { setNumber: int, weight: orNull(num), reps: orNull(int), timeSeconds: orNull(int), completed: bool };
 
 export const addSetLog = async (req: AuthRequest, res: Response) => {
     const userId = req.user!.userId;
@@ -253,17 +288,9 @@ export const addSetLog = async (req: AuthRequest, res: Response) => {
     });
     if (!log || log.workoutSession.userId !== userId) { res.status(404).json({ error: 'Log not found' }); return; }
 
-    const { setNumber, weight, reps, timeSeconds, completed } = req.body;
-    const setLog = await prisma.workoutSetLog.create({
-        data: {
-            workoutExerciseLogId: req.params.id,
-            setNumber,
-            weight,
-            reps,
-            timeSeconds,
-            completed: completed ?? false
-        }
-    });
+    const data = pick(res, req.body, SET_FIELDS, ['setNumber']);
+    if (!data) return;
+    const setLog = await prisma.workoutSetLog.create({ data: { ...data, workoutExerciseLogId: req.params.id } });
     res.status(201).json(setLog);
 };
 
@@ -276,7 +303,9 @@ export const updateSetLog = async (req: AuthRequest, res: Response) => {
     if (!setLog || setLog.workoutExerciseLog.workoutSession.userId !== userId) {
         res.status(404).json({ error: 'Set not found' }); return;
     }
-    const updated = await prisma.workoutSetLog.update({ where: { id: req.params.id }, data: req.body });
+    const data = pick(res, req.body, SET_FIELDS);
+    if (!data) return;
+    const updated = await prisma.workoutSetLog.update({ where: { id: req.params.id }, data });
     res.json(updated);
 };
 

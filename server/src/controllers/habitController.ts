@@ -2,6 +2,12 @@ import { Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware';
 import prisma from '../prisma';
 import { format, subDays, parseISO, differenceInDays } from 'date-fns';
+import { bool, day, int, listOf, num, orNull, pick, text } from '../lib/fields';
+
+const FIELDS = {
+    name: text, description: orNull(text), frequency: text, selectedDays: listOf(int), targetValue: orNull(num), unit: orNull(text),
+    startDate: day, reminderTime: orNull(text), motivationMsg: orNull(text), active: bool,
+};
 
 export const getHabits = async (req: AuthRequest, res: Response) => {
     const userId = req.user!.userId;
@@ -14,9 +20,9 @@ export const getHabits = async (req: AuthRequest, res: Response) => {
 
 export const createHabit = async (req: AuthRequest, res: Response) => {
     const userId = req.user!.userId;
-    const habit = await prisma.habit.create({
-        data: { userId, ...req.body, selectedDays: req.body.selectedDays || [] }
-    });
+    const data = pick(res, req.body, FIELDS, ['name', 'startDate']);
+    if (!data) return;
+    const habit = await prisma.habit.create({ data: { ...data, userId } });
     res.status(201).json(habit);
 };
 
@@ -24,7 +30,9 @@ export const updateHabit = async (req: AuthRequest, res: Response) => {
     const userId = req.user!.userId;
     const existing = await prisma.habit.findFirst({ where: { id: req.params.id, userId } });
     if (!existing) { res.status(404).json({ error: 'Habit not found' }); return; }
-    const habit = await prisma.habit.update({ where: { id: req.params.id }, data: req.body });
+    const data = pick(res, req.body, FIELDS);
+    if (!data) return;
+    const habit = await prisma.habit.update({ where: { id: req.params.id }, data });
     res.json(habit);
 };
 

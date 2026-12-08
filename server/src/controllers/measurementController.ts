@@ -2,6 +2,15 @@ import { Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware';
 import prisma from '../prisma';
 import { differenceInDays, parseISO } from 'date-fns';
+import { day, int, num, orNull, pick, text } from '../lib/fields';
+
+// Height is kept on the person's settings, not on the measurement
+const FIELDS = {
+    date: day, height: orNull(num), weight: orNull(num), waist: orNull(num), chest: orNull(num), hip: orNull(num), neck: orNull(num),
+    leftArm: orNull(num), rightArm: orNull(num), leftThigh: orNull(num), rightThigh: orNull(num), bodyFatPercentage: orNull(num), bmi: orNull(num),
+    restingHeartRate: orNull(int), systolicBp: orNull(int), diastolicBp: orNull(int),
+    spo2: orNull(num), bodyTemperature: orNull(num), fastingGlucose: orNull(num), notes: orNull(text),
+};
 
 export const getMeasurements = async (req: AuthRequest, res: Response) => {
     const userId = req.user!.userId;
@@ -43,8 +52,9 @@ export const getLatestMeasurement = async (req: AuthRequest, res: Response) => {
 
 export const createMeasurement = async (req: AuthRequest, res: Response) => {
     const userId = req.user!.userId;
-    const { height, ...rest } = req.body;
-    const data: any = { ...rest };
+    const fields = pick(res, req.body, FIELDS, ['date']);
+    if (!fields) return;
+    const { height, ...data } = fields;
 
     // Auto-calculate BMI if weight and height are available
     if (data.weight && !data.bmi) {
@@ -66,7 +76,7 @@ export const createMeasurement = async (req: AuthRequest, res: Response) => {
     }
 
     const measurement = await prisma.healthMeasurement.create({
-        data: { userId, ...data }
+        data: { ...data, userId }
     });
     res.status(201).json(measurement);
 };
@@ -75,7 +85,9 @@ export const updateMeasurement = async (req: AuthRequest, res: Response) => {
     const userId = req.user!.userId;
     const existing = await prisma.healthMeasurement.findFirst({ where: { id: req.params.id, userId } });
     if (!existing) { res.status(404).json({ error: 'Measurement not found' }); return; }
-    const { height, ...rest } = req.body;
+    const fields = pick(res, req.body, FIELDS);
+    if (!fields) return;
+    const { height, ...data } = fields;
     if (height) {
         await prisma.settings.upsert({
             where: { userId },
@@ -83,7 +95,7 @@ export const updateMeasurement = async (req: AuthRequest, res: Response) => {
             create: { userId, height },
         });
     }
-    const measurement = await prisma.healthMeasurement.update({ where: { id: req.params.id }, data: rest });
+    const measurement = await prisma.healthMeasurement.update({ where: { id: req.params.id }, data });
     res.json(measurement);
 };
 
