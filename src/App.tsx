@@ -11,7 +11,8 @@ import HabitsView from './components/HabitsView';
 import MeasurementsView from './components/MeasurementsView';
 import CalendarView from './components/CalendarView';
 import AuthScreen from './components/AuthScreen';
-import { signOut, watchSharedSignOut } from './services/sharedAuth';
+import { clearAppSession, requireSharedSignIn, signOut, watchSharedSignOut } from './services/sharedAuth';
+import { launchCodeFromUrl, redeemLaunchCode, stripLaunchCode } from './services/launchCode';
 import { captureLaunchSource, type LaunchSource } from './services/launchSource';
 import { useWide } from './wide/useWide';
 import Sidebar, { modes } from './wide/Sidebar';
@@ -58,6 +59,8 @@ export default function App() {
     const [starting, setStarting] = useState<{ clientId: string; name: string } | null>(null);   // choosing what to train them with
     const [liveId, setLiveId] = useState('');
     const [arrival] = useState(() => new URLSearchParams(window.location.search).get('open'));   // from a notification
+    const [launchCode] = useState(launchCodeFromUrl);   // one-time SysWise sign-in code, read before the URL is cleaned
+    const [launchError, setLaunchError] = useState('');
 
     const ivory = wide || area === 'clients' || OWN_LOOK.includes(view);
     useLayoutEffect(() => { document.documentElement.classList.toggle('ivory', ivory); }, [ivory]);
@@ -84,12 +87,25 @@ export default function App() {
         });
     }, [token]);
 
-    // Boot: check for token in URL or localStorage
+    // Boot: a SysWise launch code, else a token in the URL (older launchers), else localStorage
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
         const urlToken = urlParams.get('token');
 
-        if (urlToken) {
+        if (launchCode) {
+            stripLaunchCode();
+            redeemLaunchCode(launchCode).then(({ token: t, syswiseToken, user: u }) => {
+                localStorage.setItem('healthwise_token', t);
+                localStorage.setItem('syswise_token', syswiseToken);
+                localStorage.setItem('healthwise_user', JSON.stringify({ id: u.id, name: u.name, email: u.email }));
+                bootstrapUser(t);
+            }).catch((e: Error) => {
+                // Don't send them straight back to sign-in: if exchange keeps failing that would loop.
+                clearAppSession();
+                setLaunchError(e.message);
+                setLoading(false);
+            });
+        } else if (urlToken) {
             localStorage.setItem('healthwise_token', urlToken);
             window.history.replaceState({}, '', window.location.pathname);
             bootstrapUser(urlToken);
@@ -183,6 +199,15 @@ export default function App() {
             <div data-pk-hold className="loading-full">
                 <div className="spinner" style={{ width: 36, height: 36, borderWidth: 3 }} />
                 <p style={{ color: 'var(--color-text-3)', fontSize: '0.875rem' }}>Loading HealthWise...</p>
+            </div>
+        );
+    }
+
+    if (launchError && (!token || !user)) {
+        return (
+            <div className="loading-full" role="alert">
+                <p style={{ color: 'var(--color-text-2)', fontSize: '0.9375rem', textAlign: 'center', maxWidth: 320, padding: '0 16px' }}>{launchError}</p>
+                <button className="btn btn-primary" onClick={requireSharedSignIn}>Sign in again</button>
             </div>
         );
     }
