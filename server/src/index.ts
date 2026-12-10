@@ -27,7 +27,7 @@ const allowedOrigins = (process.env.CORS_ORIGINS
   || 'https://syswise.lk,https://www.syswise.lk,http://localhost:3100,http://localhost:3700,http://127.0.0.1:3700')
   .split(',').map((o) => o.trim()).filter(Boolean);
 app.use(cors({
-  origin: (origin, cb) => (!origin || allowedOrigins.includes(origin)) ? cb(null, true) : cb(new Error('Not allowed by CORS')),
+  origin: (origin, cb) => (!origin || allowedOrigins.includes(origin)) ? cb(null, true) : cb(null, false),
   credentials: true,
 }));
 app.use(express.json({ limit: '10mb' }));
