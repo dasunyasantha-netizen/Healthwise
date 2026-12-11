@@ -50,7 +50,7 @@ async function signInWithSyswise(ssoToken: unknown, previewUserId?: unknown, sup
     // A launch code's token must belong to the user SysWise said it was issued for.
     if (expectUserId !== undefined && expectUserId !== identity.id) {
         console.error('Launch code exchange: profile user does not match the exchanged user');
-        return refuse(401, 'Your session is invalid. Please sign in to SysWise again.');
+        return refuse(403, 'Your session is invalid. Please sign in to SysWise again.');
     }
 
     let effectiveUserId: number = identity.id;
@@ -146,7 +146,7 @@ async function redeemLaunchCode(code: string): Promise<Exchanged | Outcome> {
     if (!res.ok) {
         // 400/401/403: the code is bad, used or expired — or our service key is not accepted.
         console.error(`Launch code exchange refused by SysWise (${res.status}): ${typeof data?.error === 'string' ? data.error : 'no detail'}`);
-        return [400, 401, 403].includes(res.status) ? refuse(401, EXPIRED_LINK) : refuse(503, UNAVAILABLE);
+        return [400, 401, 403].includes(res.status) ? refuse(400, EXPIRED_LINK) : refuse(503, UNAVAILABLE);
     }
     if (typeof data?.token !== 'string' || !data.token) {
         console.error('Launch code exchange: SysWise answered without a token');
