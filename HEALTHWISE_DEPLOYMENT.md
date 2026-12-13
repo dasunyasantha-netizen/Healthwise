@@ -135,8 +135,8 @@ systemctl reload nginx
 Backend `.env` file location: `/var/www/healthwise/server/.env` (not in git — set once on server)
 
 ```env
-DATABASE_URL="postgresql://syswise_user:SysW1se2026!Secure@localhost:5432/healthwise_db?schema=public"
-JWT_SECRET="<long random string>"
+DATABASE_URL="postgresql://syswise_user:<database-password>@localhost:5432/healthwise_db?schema=public"
+JWT_SECRET="<long-random-string>"
 PORT=4500
 NODE_ENV=production
 ```

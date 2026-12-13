@@ -40,8 +40,8 @@ cat /var/www/healthwise-server/.env
 
 Make sure these values are set correctly:
 ```
-DATABASE_URL="postgresql://syswise_user:SysW1se2026!Secure@localhost:5432/healthwise_db?schema=public"
-JWT_SECRET="<generate a long random secret>"
+DATABASE_URL="postgresql://syswise_user:<database-password>@localhost:5432/healthwise_db?schema=public"
+JWT_SECRET="<long-random-string>"
 PORT=4500
 NODE_ENV=production
 ```
@@ -198,7 +198,7 @@ pm2 stop healthwise-backend
 
 | Variable | Local value | Production value |
 |----------|------------|-----------------|
-| `DATABASE_URL` | `postgresql://postgres:wealthpeshala@localhost:5432/healthwise_local` | `postgresql://syswise_user:SysW1se2026!Secure@localhost:5432/healthwise_db` |
-| `JWT_SECRET` | `healthwise_jwt_secret_change_in_production_2026` | Long random string |
+| `DATABASE_URL` | `postgresql://postgres:<local-database-password>@localhost:5432/healthwise_local` | `postgresql://syswise_user:<database-password>@localhost:5432/healthwise_db` |
+| `JWT_SECRET` | `<your-own-local-secret>` | Long random string |
 | `PORT` | `4500` | `4500` |
 | `NODE_ENV` | _(unset)_ | `production` |
