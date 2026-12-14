@@ -3,7 +3,17 @@ export type LaunchSource = 'pickiti' | 'syswise';
 const SOURCE_STORAGE_KEY = 'healthwise_launch_source';
 const ORIGIN_STORAGE_KEY = 'healthwise_launcher_origin';
 
-export function safeLauncherOrigin(value: string | null | undefined): string | null {
+// Staging is accepted as a launcher only by a page that is itself on staging (full-origin match).
+export const STAGING_ORIGIN = 'https://staging.syswise.lk';
+
+function pageOrigin(): string {
+  return typeof window !== 'undefined' ? window.location.origin : '';
+}
+
+export function safeLauncherOrigin(
+  value: string | null | undefined,
+  ownOrigin: string = pageOrigin(),
+): string | null {
   if (!value) return null;
   try {
     const url = new URL(value);
@@ -14,7 +24,8 @@ export function safeLauncherOrigin(value: string | null | undefined): string | n
       url.protocol === 'http:' &&
       url.port === '3100' &&
       (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
-    return production || local ? url.origin : null;
+    const staging = ownOrigin === STAGING_ORIGIN && url.origin === STAGING_ORIGIN;
+    return production || local || staging ? url.origin : null;
   } catch {
     return null;
   }

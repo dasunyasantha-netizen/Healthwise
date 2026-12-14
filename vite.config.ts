@@ -12,6 +12,12 @@ export default defineConfig(({ mode }) => {
         server: {
             port: 3700,
             host: '0.0.0.0',
+            // index.html loads /pickiti/display.js from the page's own origin (live, staging).
+            // In development that file comes from SysWise on port 3100; if SysWise is not
+            // running the request just fails and the app still opens.
+            proxy: {
+                '/pickiti/display.js': { target: 'http://localhost:3100', changeOrigin: true },
+            },
         },
         plugins: [
             react(),
